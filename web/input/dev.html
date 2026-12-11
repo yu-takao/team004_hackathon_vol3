@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>筋トレの試験台（チーム4）</title>
+<script type="importmap">
+{ "imports": {
+    "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/vision_bundle.mjs"
+} }
+</script>
+<style>
+  body { margin: 0; background: #1b1d24; color: #eee; font-family: "Segoe UI", "Yu Gothic UI", Meiryo, sans-serif; font-size: 14px; }
+  header { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 12px; background: #111318; }
+  header h1 { font-size: 16px; margin: 0 12px 0 0; }
+  button, select { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid #555; background: #2a2d36; color: #eee; cursor: pointer; }
+  button.rec.on { background: #c0392b; border-color: #c0392b; }
+  #status { color: #f7c66b; margin-left: auto; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 12px; padding: 12px; }
+  #view { position: relative; background: #000; border-radius: 8px; overflow: hidden; aspect-ratio: 16 / 9; }
+  #view video, #view canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); object-fit: cover; }
+  .player { background: #23262f; border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; border-top: 4px solid; }
+  .player.p1 { border-color: #2f7dd1; } .player.p2 { border-color: #d1442f; }
+  .player h2 { margin: 0 0 6px; font-size: 15px; }
+  .ex { display: grid; grid-template-columns: 90px 44px 1fr; align-items: center; gap: 6px; margin: 4px 0; }
+  .ex b { font-size: 22px; text-align: right; }
+  .ex canvas { width: 100%; height: 46px; background: #15171d; border-radius: 4px; }
+  .ex small { color: #999; }
+  p.note { color: #999; margin: 0 12px 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>筋トレの試験台</h1>
+  <select id="model"><option value="full">モデル：full（正確）</option><option value="lite">モデル：lite（軽い）</option></select>
+  <button id="cam">カメラを使う</button>
+  <select id="label"><option value="jab">録画の種目：ジャブ</option><option value="squat">スクワット</option><option value="side_bend">体を倒す</option><option value="mix">まぜこぜ</option><option value="none">何もしない</option></select>
+  <button id="rec" class="rec">録画</button>
+  <select id="recs"><option value="">録画を再生…</option></select>
+  <button id="reset">回数を0に</button>
+  <label><input type="checkbox" id="send"> ゲームのサーバーへ回数を送る</label>
+  <span id="status"></span>
+</header>
+<main>
+  <div id="view"><video id="video"></video><canvas id="overlay"></canvas></div>
+  <div id="panels"></div>
+</main>
+<p class="note">グラフの赤い線が「行き」（on）、緑の線が「戻り」（off）の閾値。値が赤い線を越えて緑の線まで戻ると1回。閾値は web/input/reps.js の EXERCISES。録画は web/input/out/ に保存される（Git に入れない）。</p>
+<script type="module" src="dev.js"></script>
+</body>
+</html>

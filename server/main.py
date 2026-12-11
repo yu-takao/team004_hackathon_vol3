@@ -77,8 +77,26 @@ def build_app(fake: bool) -> web.Application:
     async def index(request):
         return web.FileResponse(ROOT / "web" / "index.html")
 
-    app = web.Application()
+    # 筋トレの試験台（/input/dev.html）の録画。web/input/out/ に置く（Git に入れない）
+    rec_dir = ROOT / "web" / "input" / "out"
+
+    async def rec_save(request):
+        rec = await request.json()
+        label = "".join(ch for ch in str(rec.get("label", "rec")) if ch.isalnum() or ch == "_")[:20] or "rec"
+        rec_dir.mkdir(parents=True, exist_ok=True)
+        name = f"rec-{time.strftime('%H%M%S')}-{label}.json"
+        (rec_dir / name).write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+        print("録画を保存:", rec_dir / name, len(rec.get("frames", [])), "コマ")
+        return web.json_response({"file": name})
+
+    async def rec_list(request):
+        files = sorted(rec_dir.glob("rec-*.json"), reverse=True) if rec_dir.exists() else []
+        return web.json_response([f.name for f in files])
+
+    app = web.Application(client_max_size=64 * 1024 * 1024)
     app.router.add_get("/ws", ws_handler)
+    app.router.add_post("/dev/rec", rec_save)
+    app.router.add_get("/dev/recs", rec_list)
     app.router.add_get("/", index)
     app.router.add_static("/mock/", ROOT / "mock")
     app.router.add_static("/assets/", ROOT / "assets")

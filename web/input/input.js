@@ -1,9 +1,8 @@
 // ユーザーの入力（髙尾さん）：MediaPipe で骨格を読み、腕の角度・技・筋トレの回数をサーバーに送る。
 // 送る形は mock/input.sample.json。カメラは URL に ?cam を付けたときだけ使う。キーボードはいつでも使える。
-import { PoseLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
+import { openCamera, createPose, assignPlayers } from "./pose.js";
+import { RepCounter } from "./reps.js";
 
-const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
-const POSE_MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task";
 const COOL = 0.8; // 技を続けて出せるまでの秒数
 
 const KEYS = {
@@ -16,7 +15,7 @@ export function startInput(send, ui) {
     "キーボード（Enter でスタート）",
     "1P  A/S パンチ  D キック  Q/E よけ  1/2/3 筋トレ",
     "2P  J/K パンチ  L キック  U/O よけ  8/9/0 筋トレ",
-    "カメラで遊ぶときは URL に ?cam を付ける",
+    "カメラで遊ぶときは URL に ?cam を付ける（筋トレの調整は /input/dev.html）",
   ].join("\n"));
   startKeyboard(send);
   if (new URLSearchParams(location.search).has("cam")) startCamera(send, ui).catch((e) => ui.setStatus("カメラを使えません: " + e));
@@ -59,30 +58,18 @@ function startKeyboard(send) {
 const camPlayers = new Set();
 
 async function startCamera(send, ui) {
-  const video = document.createElement("video");
-  video.autoplay = true;
-  video.playsInline = true;
-  video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } });
+  const video = await openCamera(document.createElement("video"));
   ui.camEl().appendChild(video);
-  await video.play();
-
-  const files = await FilesetResolver.forVisionTasks(WASM);
-  const pose = await PoseLandmarker.createFromOptions(files, {
-    baseOptions: { modelAssetPath: POSE_MODEL, delegate: "GPU" },
-    runningMode: "VIDEO",
-    numPoses: 2,
-  });
+  const pose = await createPose({ model: "full", numPoses: 2 });
   const lastAction = { 1: 0, 2: 0 };
+  const reps = { 1: new RepCounter(), 2: new RepCounter() };
 
   function tick() {
     const now = performance.now();
-    const res = pose.detectForVideo(video, now);
+    const people = assignPlayers(pose.detectForVideo(video, now));
     camPlayers.clear();
-    // 画面は鏡写しに見せるので、カメラの画像で右にいる人が、画面の左（1P）になる
-    const people = res.landmarks.map((lm, i) => ({ lm, w: res.worldLandmarks[i], x: (lm[23].x + lm[24].x) / 2 }))
-      .sort((a, b) => b.x - a.x);
-    people.slice(0, 2).forEach((p, i) => {
-      const pid = i + 1;
+    for (const p of people) {
+      const pid = p.player;
       camPlayers.add(pid);
       const r = readBody(p.lm, p.w);
       send({ type: "pose", player: pid, t: now / 1000, arm_l: r.arm_l, arm_r: r.arm_r, lean: r.lean });
@@ -93,8 +80,9 @@ async function startCamera(send, ui) {
         else if (r.lean < -0.25) action = "dodge_r";
         if (action) { send({ type: "action", player: pid, action }); lastAction[pid] = now / 1000; }
       }
-      // TODO（髙尾）：筋トレの回数を数えて { type: "rep" } を送る（ジャブ・スクワット・体を左右に倒す）
-    });
+      // 筋トレの回数（web/input/reps.js）。サーバーは筋トレタイムのときだけ数える
+      for (const exercise of reps[pid].update(now / 1000, p.w, p.lm)) send({ type: "rep", player: pid, exercise, count: 1 });
+    }
     requestAnimationFrame(tick);
   }
   tick();
