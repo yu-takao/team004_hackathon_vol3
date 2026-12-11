@@ -8,6 +8,8 @@
   "time_left": 31.2,
   "score": [986, -172],
   "arena": {"radius": 1.6},
+  "clients": {"1": true, "2": false},
+  "_clients": "1P・2P の画面がサーバーにつながっているか（12/11 16:00 追加）",
   "players": [
     {
       "id": 1,

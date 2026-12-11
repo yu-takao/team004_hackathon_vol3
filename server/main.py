@@ -44,6 +44,13 @@ def build_app(fake: bool, cpu: int | None = None) -> web.Application:
         print(f"CPU: {cpu}P（対戦だけ）")
     game = Game(make_arena(fake), Cpu(cpu) if cpu else None)
     clients: set[web.WebSocketResponse] = set()
+    # 2人で遊ぶ：それぞれの画面が {"type": "join", "player": 1 か 2} を送ってくる（2P の画面は URL に ?player=2）。
+    # ある人の画面がつながっているあいだは、その人の操作はその画面からだけ受け付ける
+    # （もう一方の画面のキーボードが、相手のロボットを動かさないように）。誰もつながっていない番号は、どの画面からでも動かせる（1台で試すとき）。
+    joined: dict[web.WebSocketResponse, int] = {}
+
+    def owners(pid: int) -> list:
+        return [w for w, p in joined.items() if p == pid]
 
     async def ws_handler(request):
         ws = web.WebSocketResponse(heartbeat=10)
@@ -53,11 +60,21 @@ def build_app(fake: bool, cpu: int | None = None) -> web.Application:
             async for msg in ws:
                 if msg.type == WSMsgType.TEXT:
                     try:
-                        game.on_input(json.loads(msg.data))
+                        m = json.loads(msg.data)
+                        if m.get("type") == "join":
+                            joined[ws] = 2 if int(m.get("player", 1)) == 2 else 1
+                            print(f"{joined[ws]}P の画面がつながった（{request.remote}）")
+                            continue
+                        pid = m.get("player")
+                        if pid in (1, 2) and owners(pid) and joined.get(ws) != pid:
+                            continue  # 相手の画面からの、その人の操作は受け付けない
+                        game.on_input(m)
                     except Exception as e:  # 入力の誤りでサーバーを止めない
                         print("入力を読めない:", e, msg.data[:200])
         finally:
             clients.discard(ws)
+            if ws in joined:
+                print(f"{joined.pop(ws)}P の画面が切れた")
         return ws
 
     async def loop(app):
@@ -65,7 +82,9 @@ def build_app(fake: bool, cpu: int | None = None) -> web.Application:
         nxt = time.perf_counter()
         while True:
             game.step(dt)
-            out = [json.dumps(e) for e in game.events] + [json.dumps(game.frame())]
+            f = game.frame()
+            f["clients"] = {"1": bool(owners(1)), "2": bool(owners(2))}  # 1P・2P の画面がつながっているか
+            out = [json.dumps(e) for e in game.events] + [json.dumps(f)]
             game.events.clear()
             for ws in list(clients):
                 try:

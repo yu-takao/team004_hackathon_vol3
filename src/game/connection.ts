@@ -2,7 +2,7 @@
  * サーバー（Python、server/main.py か mock/server.py）とのつなぎ。WebSocket の /ws。
  * 開発中は Vite が /ws を localhost:8090 へ中継する（vite.config.ts の server.proxy）。
  */
-import type { Frame, GameEvent, InputMsg } from "./types";
+import { ME, type Frame, type GameEvent, type InputMsg } from "./types";
 
 export interface Connection {
   send(msg: InputMsg): void;
@@ -21,7 +21,10 @@ export function connect(handlers: {
   function open() {
     const proto = location.protocol === "https:" ? "wss" : "ws";
     ws = new WebSocket(`${proto}://${location.host}/ws`);
-    ws.onopen = () => handlers.onStatus("");
+    ws.onopen = () => {
+      handlers.onStatus("");
+      ws?.send(JSON.stringify({ type: "join", player: ME })); // この画面が何Pか
+    };
     ws.onmessage = (e) => {
       const msg = JSON.parse(e.data as string);
       if (msg.type === "frame") handlers.onFrame(msg as Frame);

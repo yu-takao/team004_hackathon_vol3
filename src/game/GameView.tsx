@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { connect, type Connection } from "./connection";
 import { Hud, type HudHandle } from "./Hud";
+import { ClientsBadge } from "./screens";
 import { startInput } from "./input";
 import { createScene } from "./scene";
 import { TrainingView, type TrainingBus } from "./TrainingView";
@@ -73,6 +74,7 @@ export function GameView() {
       <TrainingView frame={frame} player={PLAYER} camEl={camEl} register={registerTraining} />
       <Hud ref={hudRef} frame={frame} status={status} help={help} onShake={shake}
         onStart={() => connRef.current?.send({ type: "start" })} />
+      {(!frame || frame.phase === "lobby") && <ClientsBadge frame={frame} />}
       <div ref={camRefCb} className="pointer-events-none fixed bottom-4 right-4 w-60 overflow-hidden rounded-xl empty:hidden border-4 border-black shadow-[5px_5px_0_#111]" />
     </div>
   );

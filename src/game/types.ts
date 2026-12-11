@@ -4,6 +4,9 @@
 import robotParts from "../../mock/robot_parts.json";
 
 export type PlayerId = 1 | 2;
+
+/** この画面の人。2P の画面は URL に ?player=2 */
+export const ME: PlayerId = new URLSearchParams(location.search).get("player") === "2" ? 2 : 1;
 export type Group = "arm_l" | "arm_r" | "leg_l" | "leg_r"; // 腰・胴・頭は筋肉量を持たない（group が null）
 export type Exercise = "pushup" | "squat"; // 腕立て伏せ → 腕、スクワット → 脚（12/11 髙尾さん）
 export type Phase = "lobby" | "training" | "fight" | "round_end" | "result";
@@ -27,7 +30,8 @@ export type InputMsg =
   | { type: "pose"; player: PlayerId; t: number; arm_l: ArmAngles; arm_r: ArmAngles; lean: number }
   | { type: "action"; player: PlayerId; action: "kick" | "dodge_l" | "dodge_r" }
   | { type: "rep"; player: PlayerId; exercise: Exercise; count: number }
-  | { type: "start" };
+  | { type: "start" }
+  | { type: "join"; player: PlayerId };
 
 /** サーバー → ブラウザの1コマ（mock/frame.sample.json） */
 export interface PartPose { pos: [number, number, number]; quat: [number, number, number, number] }
@@ -47,6 +51,8 @@ export interface Frame {
   time_left: number;
   score: [number, number];
   arena: { radius: number };
+  /** 1P・2P の画面がつながっているか */
+  clients?: { "1": boolean; "2": boolean };
   players: PlayerState[];
 }
 
