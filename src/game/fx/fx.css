@@ -1,0 +1,130 @@
+/* 対戦の画面の 2D 表示と演出（Hud.tsx）。太い縁取りの文字と、飛び出す・揺れる・流れる動き */
+@import url("https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap");
+
+.fx-font {
+  font-family: "Dela Gothic One", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.02em;
+}
+/* 黒い太い縁取り（漫画の文字）。text-stroke は漢字の中を潰すので、影を16方向に重ねて縁を作る */
+.fx-outline {
+  --o: calc(var(--stroke, 6px) * 0.55);
+  text-shadow:
+    var(--o) 0 0 #111, calc(var(--o) * -1) 0 0 #111, 0 var(--o) 0 #111, 0 calc(var(--o) * -1) 0 #111,
+    calc(var(--o) * 0.71) calc(var(--o) * 0.71) 0 #111, calc(var(--o) * -0.71) calc(var(--o) * 0.71) 0 #111,
+    calc(var(--o) * 0.71) calc(var(--o) * -0.71) 0 #111, calc(var(--o) * -0.71) calc(var(--o) * -0.71) 0 #111,
+    calc(var(--o) * 0.92) calc(var(--o) * 0.38) 0 #111, calc(var(--o) * -0.92) calc(var(--o) * 0.38) 0 #111,
+    calc(var(--o) * 0.92) calc(var(--o) * -0.38) 0 #111, calc(var(--o) * -0.92) calc(var(--o) * -0.38) 0 #111,
+    calc(var(--o) * 0.38) calc(var(--o) * 0.92) 0 #111, calc(var(--o) * -0.38) calc(var(--o) * 0.92) 0 #111,
+    calc(var(--o) * 0.38) calc(var(--o) * -0.92) 0 #111, calc(var(--o) * -0.38) calc(var(--o) * -0.92) 0 #111,
+    0 calc(var(--o) + var(--drop, 6px)) 0 #111;
+}
+
+/* ---- 当たったときの擬音（ドカッ！） ---- */
+@keyframes fx-pop {
+  0% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(0.2); opacity: 0; }
+  12% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(calc(var(--s) * 1.35)); opacity: 1; }
+  25% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(var(--s)); }
+  75% { transform: translate(-50%, -62%) rotate(var(--rot)) scale(var(--s)); opacity: 1; }
+  100% { transform: translate(-50%, -90%) rotate(var(--rot)) scale(calc(var(--s) * 0.9)); opacity: 0; }
+}
+.fx-pop { animation: fx-pop 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) forwards; }
+
+/* 擬音の後ろのギザギザの吹き出し */
+.fx-burst {
+  clip-path: polygon(50% 0%, 61% 22%, 85% 8%, 78% 33%, 100% 38%, 82% 55%, 98% 76%, 72% 72%, 70% 100%, 52% 80%, 32% 98%, 30% 74%, 4% 82%, 18% 58%, 0% 40%, 22% 32%, 14% 8%, 38% 20%);
+}
+@keyframes fx-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+/* ---- 場面の切り替えのカットイン（斜めの帯） ---- */
+@keyframes fx-cutin {
+  0% { transform: translateX(-120vw) skewX(-12deg); }
+  14% { transform: translateX(3vw) skewX(-12deg); }
+  20% { transform: translateX(0) skewX(-12deg); }
+  82% { transform: translateX(-2vw) skewX(-12deg); }
+  100% { transform: translateX(120vw) skewX(-12deg); }
+}
+.fx-cutin { animation: fx-cutin var(--dur, 1.8s) cubic-bezier(0.3, 0.9, 0.4, 1) forwards; }
+@keyframes fx-zoomin {
+  0% { transform: scale(4) rotate(-8deg); opacity: 0; }
+  18% { transform: scale(0.9) rotate(-4deg); opacity: 1; }
+  26% { transform: scale(1.05) rotate(-4deg); }
+  80% { transform: scale(1) rotate(-4deg); opacity: 1; }
+  100% { transform: scale(1.6) rotate(-4deg); opacity: 0; }
+}
+.fx-zoomin { animation: fx-zoomin var(--dur, 1.8s) ease-out forwards; }
+
+/* 集中線（漫画の背景） */
+.fx-speedlines {
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, 0.0) 0deg 4deg, rgba(255, 255, 255, 0.55) 4deg 5deg);
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent 22%, #000 60%);
+  mask: radial-gradient(circle at 50% 50%, transparent 22%, #000 60%);
+}
+@keyframes fx-rotate { to { transform: rotate(360deg); } }
+.fx-rotate { animation: fx-rotate 30s linear infinite; }
+
+/* ---- 画面のふち：やられたら赤く、勝ったら金色に光る ---- */
+@keyframes fx-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+.fx-flash { animation: fx-flash var(--dur, 0.45s) ease-out forwards; }
+
+/* ---- 残り時間 ---- */
+@keyframes fx-heartbeat {
+  0%, 100% { transform: scale(1); }
+  15% { transform: scale(1.25) rotate(-4deg); }
+  30% { transform: scale(1); }
+  45% { transform: scale(1.15) rotate(4deg); }
+}
+.fx-heartbeat { animation: fx-heartbeat 1s ease-in-out infinite; }
+@keyframes fx-bounce-in {
+  0% { transform: scale(1.6); }
+  100% { transform: scale(1); }
+}
+.fx-bounce-in { animation: fx-bounce-in 0.25s cubic-bezier(0.3, 1.6, 0.5, 1); }
+
+/* ---- 待ちの画面のタイトル ---- */
+@keyframes fx-bob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-14px) rotate(2deg); }
+}
+.fx-bob { animation: fx-bob 2.2s ease-in-out infinite; }
+@keyframes fx-wiggle {
+  0%, 100% { transform: rotate(-6deg) scale(1); }
+  50% { transform: rotate(6deg) scale(1.08); }
+}
+.fx-wiggle { animation: fx-wiggle 0.6s ease-in-out infinite; }
+
+/* ---- 筋肉のゲージ：斜めのしましまが流れる ---- */
+@keyframes fx-stripes { to { background-position: 40px 0; } }
+.fx-gauge {
+  background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.35) 0 10px, transparent 10px 20px);
+  background-size: 40px 100%;
+  animation: fx-stripes 0.8s linear infinite;
+  transition: width 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes fx-pump {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.12, 1.25); }
+  100% { transform: scale(1); }
+}
+.fx-pump { animation: fx-pump 0.3s ease-out; }
+
+/* ---- 連打の数 ---- */
+@keyframes fx-combo {
+  0% { transform: scale(2.2) rotate(-10deg); opacity: 0; }
+  20% { transform: scale(1) rotate(-6deg); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: scale(1) rotate(-6deg) translateY(-20px); opacity: 0; }
+}
+.fx-combo { animation: fx-combo 1.4s ease-out forwards; }
+
+/* ---- 部位がとれた・場外：揺れながら落ちる文字 ---- */
+@keyframes fx-drop {
+  0% { transform: translateY(-60vh) rotate(-20deg); }
+  35% { transform: translateY(0) rotate(4deg); }
+  45% { transform: translateY(-4vh) rotate(-3deg); }
+  55% { transform: translateY(0) rotate(2deg); }
+  85% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(70vh) rotate(25deg); opacity: 0; }
+}
+.fx-drop { animation: fx-drop 2.2s cubic-bezier(0.3, 0.9, 0.5, 1) forwards; }
