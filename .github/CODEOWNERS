@@ -1,11 +1,12 @@
-# 置き場所の持ち主。プルリクエストで、持ち主に自動でレビューの依頼が付く。
-/sim/            @tksatou
-/web/scene/      @tksatou
-/assets/arena/   @tksatou
-/assets/robot/   @sj-yajima
-/web/ui/         @sj-yajima
-/web/index.html  @sj-yajima
-/web/main.js     @sj-yajima
-/web/input/      @yu-takao
-/server/         @yu-takao
-/mock/           @tksatou @sj-yajima @yu-takao
+# 置き場所の持ち主。
+/sim/                    @tksatou
+/src/game/scene.ts       @tksatou
+/assets/arena/           @tksatou
+/assets/robot/           @sj-yajima
+/src/                    @sj-yajima
+/web/input/              @yu-takao
+/src/game/input.ts       @yu-takao
+/src/game/connection.ts  @yu-takao
+/server/                 @yu-takao
+/mock/                   @tksatou @sj-yajima @yu-takao
+/src/game/types.ts       @tksatou @sj-yajima @yu-takao

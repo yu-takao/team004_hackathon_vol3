@@ -3,7 +3,8 @@
 使い方（リポジトリの直下で）:
     uv run python -m server.main           本物の物理（sim/arena.py が無ければ仮の物理）
     uv run python -m server.main --fake    仮の物理（mock/arena_api.py の FakeArena）
-    → http://localhost:8090 を開く。キーボードでも操作できる（画面の左下に操作の説明）
+    対戦の画面は別に npm run dev を起動し、http://localhost:5173/game.html を開く（Vite が /ws をここへ中継する）。
+    筋トレの試験台は http://localhost:8090/input/dev.html
 """
 from __future__ import annotations
 
@@ -74,9 +75,6 @@ def build_app(fake: bool) -> web.Application:
     async def on_start(app):
         app["loop"] = asyncio.create_task(loop(app))
 
-    async def index(request):
-        return web.FileResponse(ROOT / "web" / "index.html")
-
     # 筋トレの試験台（/input/dev.html）の録画。web/input/out/ に置く（Git に入れない）
     rec_dir = ROOT / "web" / "input" / "out"
 
@@ -97,7 +95,6 @@ def build_app(fake: bool) -> web.Application:
     app.router.add_get("/ws", ws_handler)
     app.router.add_post("/dev/rec", rec_save)
     app.router.add_get("/dev/recs", rec_list)
-    app.router.add_get("/", index)
     app.router.add_static("/mock/", ROOT / "mock")
     app.router.add_static("/assets/", ROOT / "assets")
     app.router.add_static("/", ROOT / "web")
@@ -112,7 +109,7 @@ def main():
     ap.add_argument("--open", action="store_true", help="ブラウザも開く")
     a = ap.parse_args()
     if a.open:
-        webbrowser.open(f"http://localhost:{a.port}/")
+        webbrowser.open(f"http://localhost:{a.port}/input/dev.html")
     web.run_app(build_app(a.fake), port=a.port, print=lambda *_: print(f"http://localhost:{a.port}/ で待っています"))
 
 

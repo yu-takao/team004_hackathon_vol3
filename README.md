@@ -5,23 +5,23 @@ DX部 ハッカソン vol.3（2026-12-11）。カメラの前で筋トレをす�
 - ゲームの中身：`docs/チーム4_ゲームデザイン_2026-12-11.pdf`
 - 分担・つなぎ目・GitHub の使い方：`docs/開発の進め方.md`
 
-> **画面が2つあります（12/11 14:20 時点）。** 矢島さんの React のひな形（`src/`、`npm run dev`）と、髙尾さんの素の three.js の画面（`web/`）です。どちらを使うかは3人で決めます。企画メモ（`docs/mock/business.md`）とゲームデザイン（`docs/チーム4_ゲームデザイン_2026-12-11.pdf`）の違い（PC の台数、CPU 戦、種目、勝ち負け）も合わせて決めます。
+> **画面は矢島さんの React（`src/`）、ゲームの中身はゲームデザインに合わせる（12/11 14:25 髙尾さんが決定）。** 矢島さんの企画メモ（`docs/mock/business.md`）の CPU 戦・腕立てと腹筋・HP の勝ち負けは採らない。
 
-## 動かし方（Python の物理サーバーと、素の three.js の画面 `web/`）
+## 動かし方
 
 ```
-uv sync
-uv run python -m server.main          # 本物の物理（sim/arena.py が無ければ仮の物理）
-uv run python -m mock.server          # 仮の物理
+uv sync && npm install                 # 最初に1回
+uv run python -m mock.server           # 仮の物理のサーバー（本物は uv run python -m server.main）
+npm run dev                            # 別の窓で。http://localhost:5173/game.html を開く
 ```
 
-http://localhost:8090 を開きます。キーボードで操作でき、URL に `?cam` を付けるとカメラ（MediaPipe）で操作できます。
+キーボードで操作でき、URL に `?cam` を付けるとカメラ（MediaPipe）で操作できます。
 
 | 人 | 受け持ち | 置き場所 |
 |---|---|---|
-| 佐藤さん | 物理エンジンと 3D の空間 | `sim/`・`web/scene/`・`assets/arena/` |
-| 矢島さん | キャラクターのモデルと UI | `assets/robot/`・`web/ui/`・`web/index.html`・`web/main.js` |
-| 髙尾さん | MediaPipe の入力とゲームの設計 | `web/input/`・`server/` |
+| 佐藤さん | 物理エンジンと 3D の空間 | `sim/`・`src/game/scene.ts`・`assets/arena/` |
+| 矢島さん | キャラクターのモデルと UI | `assets/robot/`・`src/` のうち下の2人の分以外（`App.tsx`・`src/game/GameView.tsx`・`src/game/Hud.tsx`・`src/components/` など） |
+| 髙尾さん | MediaPipe の入力とゲームの設計 | `web/input/`・`src/game/input.ts`・`src/game/connection.ts`・`server/` |
 
 ---
 
