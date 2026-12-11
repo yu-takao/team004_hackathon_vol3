@@ -207,7 +207,13 @@ class FakeArena:
             r.vx, r.vy = r.vx * k, r.vy * k
             if not r.out and math.hypot(r.x, r.y) > self.radius:
                 r.out = True
+                r.out_t = 0.0
                 events.append({"kind": "ring_out", "player": r.id})
+            elif r.out:
+                r.out_t = getattr(r, "out_t", 0.0) + dt
+                if r.out_t > 2.5:   # 本物（sim/arena.py）と同じく、落ちて 2.5 秒で土俵の自分の位置へ戻す
+                    r.out = False
+                    r.x, r.y, r.vx, r.vy = r.home_x, 0.0, 0.0, 0.0
         return events
 
     def state(self):

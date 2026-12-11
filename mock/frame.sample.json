@@ -1,11 +1,12 @@
 {
-  "_説明": "サーバー → ブラウザの1コマ（1秒に30回）。位置は m で z が上（MuJoCo のまま）。quat は (w, x, y, z)。phase は lobby・training・fight・round_end・result。",
+  "_説明": "サーバー → ブラウザの1コマ（1秒に30回）。位置は m で z が上（MuJoCo のまま）。quat は (w, x, y, z)。phase は lobby・training・fight・round_end・result。score は2人の合計点（吹っ飛ばし点 − 場外の減点。12/11 から本数ではない）。round は今が何本目か、rounds は全部で何本か。players の points は合計点、round_points はこの1本の点、ring_outs は落ちた回数。",
   "type": "frame",
   "t": 83.4,
   "phase": "fight",
   "round": 2,
-  "time_left": 41.2,
-  "score": [1, 0],
+  "rounds": 3,
+  "time_left": 31.2,
+  "score": [986, -172],
   "arena": {"radius": 1.6},
   "players": [
     {
@@ -14,6 +15,7 @@
       "mass": 47.5,
       "reps": {"pushup": 14, "squat": 8},
       "off": [],
+      "points": 986, "round_points": 328, "ring_outs": 0,
       "parts": {
         "pelvis": {"pos": [-0.30, 0.00, 0.62], "quat": [1, 0, 0, 0]},
         "torso": {"pos": [-0.30, 0.00, 0.86], "quat": [1, 0, 0, 0]},

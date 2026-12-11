@@ -9,5 +9,6 @@
     {"type": "event", "kind": "round_end", "round": 1, "winner": 1, "reason": "ring_out", "score": [1, 0]},
     {"type": "event", "kind": "result", "winner": 1, "score": [2, 1]}
   ],
-  "reason_の値": ["ring_out", "time_up"]
+  "reason_の値": ["time_up"],
+  "_得点": "knockback：吹っ飛ばした側（attacker）に distance（m）× 100 点。当ててから相手が止まったときに1回出す。ring_out：落ちた側から 500 点引く。1本は時間いっぱい続き（場外でも終わらない）、3本の合計点で勝ち負けを決める（server/rules.py）。"
 }
