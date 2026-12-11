@@ -13,7 +13,7 @@
 
 - 部品は `mock/robot_parts.json` の 11 部品と同じ名前のノード（`pelvis`・`torso`・`head`・`upper_arm_l`…）。
 - 各ノードの原点は、その部位の中心（`rest`）。回転なし。1 コマの各部位の位置と向きを、そのままノードに入れればよい。
-- glb は three.js と同じ y が上（Blender の書き出しで z 上 → y 上に変わる）。物理（z 上）との写し方は `web/scene/` と同じ。
+- glb は three.js と同じ y が上（Blender の書き出しで z 上 → y 上に変わる）。物理（z 上）との写し方は `src/game/scene.ts` と同じ。
 - 腕・脚の 8 部品は morph target `muscle` を持つ（0 = 貧弱、1 = 一点特化）。胴・腰・頭は持たない。
 - 頭は絵に合わせて物理の箱より大きく見せている（物理は変えない）。
 
