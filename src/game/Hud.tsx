@@ -35,12 +35,14 @@ export interface HudHandle {
 interface Pop { id: number; text: string; x: number; y: number; rot: number; s: number; color: string }
 interface Cut { id: number; mode: "band" | "zoom" | "drop"; title: string; sub?: string; color: string; dur: number }
 
-export function Hud({ ref, frame, status, help, onStart, onShake }: {
+export function Hud({ ref, frame, status, help, onStart, onReset, onShake }: {
   ref?: Ref<HudHandle>;
   frame: Frame | null;
   status: string;
   help: string;
   onStart(): void;
+  /** いつでも最初から（待ちの画面に戻す。12/11 髙尾さん） */
+  onReset?(): void;
   onShake(level: number): void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -282,6 +284,12 @@ export function Hud({ ref, frame, status, help, onStart, onShake }: {
           onClick={() => { setMuted(!muted); setMutedState(!muted); }} title="音">
           {muted ? "🔇" : "🔊"}
         </button>
+        {onReset && frame && frame.phase !== "lobby" && (
+          <button className="pointer-events-auto rounded-full border-4 border-black bg-white px-3 py-1 text-base font-bold text-black shadow-[3px_3px_0_#111] active:translate-y-0.5"
+            onClick={onReset} title="待ちの画面に戻す（Esc）">
+            ↺ 最初から
+          </button>
+        )}
         {frame?.phase !== "training" && <div className="whitespace-pre font-sans text-xs text-white/60">{help}</div>}
       </div>
     </div>

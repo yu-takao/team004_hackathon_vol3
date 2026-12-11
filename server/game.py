@@ -46,6 +46,13 @@ class Game:
         self._push_muscle()
         self.arena.reset()
 
+    def reset(self):
+        """いつでも最初から：どの場面からでも待ちの画面に戻す（12/11 髙尾さん）。もう一度スタートで筋トレから始まる。"""
+        self.to_lobby()
+        if self.cpu:
+            self.cpu.reset()
+        self.emit(kind="phase", phase="lobby", duration=0, round=0)
+
     def start(self):
         if self.phase in ("lobby", "result"):
             self.to_lobby()
@@ -77,6 +84,8 @@ class Game:
                 self.cpu.observe(msg)
         if kind == "start":
             self.start()
+        elif kind == "reset":
+            self.reset()
         elif kind == "rep" and self.phase == "training":
             pid = int(msg["player"])
             ex = msg["exercise"]

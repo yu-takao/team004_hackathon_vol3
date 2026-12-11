@@ -12,7 +12,7 @@ const KEYS = {
 
 export function startInput(send, ui) {
   ui.setHelp([
-    "キーボード（Enter でスタート）",
+    "キーボード（Enter でスタート、Esc で最初から）",
     "1P  A/S パンチ  D キック  Q/E よけ  1/2 筋トレ",
     "2P  J/K パンチ  L キック  U/O よけ  8/9 筋トレ",
     "カメラで遊ぶときは URL に ?cam を付ける。2P の画面は ?cam&player=2（筋トレの調整は /input/dev.html）",
@@ -30,6 +30,7 @@ function startKeyboard(send) {
     if (e.repeat) return;
     down.add(k);
     if (k === "enter") send({ type: "start" });
+    if (k === "escape") send({ type: "reset" }); // いつでも最初から
     for (const pid of [1, 2]) {
       const m = KEYS[pid];
       if (k === m.kick) send({ type: "action", player: pid, action: "kick" });

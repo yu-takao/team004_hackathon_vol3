@@ -31,6 +31,7 @@ export type InputMsg =
   | { type: "action"; player: PlayerId; action: "kick" | "dodge_l" | "dodge_r" }
   | { type: "rep"; player: PlayerId; exercise: Exercise; count: number }
   | { type: "start" }
+  | { type: "reset" } // いつでも最初から（待ちの画面に戻す）
   | { type: "join"; player: PlayerId };
 
 /** サーバー → ブラウザの1コマ（mock/frame.sample.json） */

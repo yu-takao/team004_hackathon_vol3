@@ -11,6 +11,8 @@
   "rep": {"type": "rep", "player": 2, "exercise": "squat", "count": 1},
   "rep_の exercise": ["pushup", "squat"],
   "start": {"type": "start"},
+  "reset": {"type": "reset"},
+  "_reset": "いつでも最初から。どの場面からでも待ちの画面に戻す（12/11 追加。キーボードは Esc、画面の左下の「最初から」）",
   "join": {"type": "join", "player": 2},
   "_join": "画面がつながったときに1回送る。この画面が何Pか（2P の画面は URL に ?player=2）。つながっているあいだ、その人の操作はその画面からだけ受け付ける（12/11 16:00 追加）",
   "_角度の向き": "shoulder_pitch：腕を下ろして 0、前へまっすぐ上げて π/2。shoulder_roll：横へ開くと正。elbow：伸ばして 0、曲げると正。lean：体を左に倒すと正（よけの読み取りに使う。胴を鍛える種目ではない）。"
