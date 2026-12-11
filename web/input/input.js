@@ -60,6 +60,7 @@ const camPlayers = new Set();
 async function startCamera(send, ui) {
   const video = await openCamera(document.createElement("video"));
   ui.camEl().appendChild(video);
+  ui.onVideo?.(video);
   const pose = await createPose({ model: "full" });
   const player = screenPlayer(); // 1画面に1人。2台目の画面は URL に ?player=2 を付ける
   const lastAction = { 1: 0, 2: 0 };
@@ -69,6 +70,7 @@ async function startCamera(send, ui) {
     const now = performance.now();
     const p = personOf(pose.detectForVideo(video, now), player);
     camPlayers.clear();
+    if (!p) ui.onPose?.(null, reps[player]);
     if (p) {
       const pid = p.player;
       camPlayers.add(pid);
@@ -83,6 +85,9 @@ async function startCamera(send, ui) {
       }
       // 筋トレの回数（web/input/reps.js）。サーバーは筋トレタイムのときだけ数える
       for (const exercise of reps[pid].update(now / 1000, p.w, p.lm)) send({ type: "rep", player: pid, exercise, count: 1 });
+      // 筋トレの画面（src/game/TrainingView.tsx）へ：骨格の線・種目のヒント・「浅い」の演出
+      for (const exercise of reps[pid].misses) ui.onMiss?.(exercise);
+      ui.onPose?.(p, reps[pid]);
     }
     requestAnimationFrame(tick);
   }

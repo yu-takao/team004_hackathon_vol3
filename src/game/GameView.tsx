@@ -1,12 +1,16 @@
 /**
  * 対戦の画面：3D の空間（scene.ts）・入力（input.ts）・サーバーとのつなぎ（connection.ts）・表示と演出（Hud.tsx）を組み合わせる。
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { connect, type Connection } from "./connection";
 import { Hud, type HudHandle } from "./Hud";
 import { startInput } from "./input";
 import { createScene } from "./scene";
-import { ROBOT_PARTS, type Frame } from "./types";
+import { TrainingView, type TrainingBus } from "./TrainingView";
+import type { Frame, PlayerId } from "./types";
+
+/** この画面の人（2P の画面は URL に ?player=2。input.js の screenPlayer と同じ） */
+const PLAYER: PlayerId = new URLSearchParams(location.search).get("player") === "2" ? 2 : 1;
 
 export function GameView() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -14,12 +18,16 @@ export function GameView() {
   const camRef = useRef<HTMLDivElement>(null);
   const connRef = useRef<Connection | null>(null);
   const hudRef = useRef<HudHandle>(null);
+  const trainingBus = useRef<TrainingBus>({});
+  const registerTraining = useCallback((bus: TrainingBus | null) => { trainingBus.current = bus ?? {}; }, []);
   const [frame, setFrame] = useState<Frame | null>(null);
   const [status, setStatus] = useState("");
   const [help, setHelp] = useState("");
+  const [camEl, setCamEl] = useState<HTMLDivElement | null>(null);
+  const camRefCb = useCallback((el: HTMLDivElement | null) => { camRef.current = el; setCamEl(el); }, []);
 
   useEffect(() => {
-    const scene = createScene(stageRef.current!, ROBOT_PARTS);
+    const scene = createScene(stageRef.current!);
     let last = 0;
     const conn = connect({
       onFrame(f) {
@@ -34,7 +42,11 @@ export function GameView() {
       onStatus: setStatus,
     });
     connRef.current = conn;
-    startInput(conn.send, { camEl: camRef.current!, setStatus, setHelp }); // キーボードとカメラは画面を閉じるまで動かしたまま
+    startInput(conn.send, {
+      camEl: camRef.current!, setStatus, setHelp,
+      onPose: (person, counter) => trainingBus.current.onPose?.(person, counter),
+      onMiss: (ex) => trainingBus.current.onMiss?.(ex),
+    }); // キーボードとカメラは画面を閉じるまで動かしたまま
     return () => {
       conn.close();
       scene.dispose();
@@ -58,9 +70,10 @@ export function GameView() {
       <div ref={rootRef} className="absolute inset-0">
         <div ref={stageRef} className="absolute inset-0" />
       </div>
+      <TrainingView frame={frame} player={PLAYER} camEl={camEl} register={registerTraining} />
       <Hud ref={hudRef} frame={frame} status={status} help={help} onShake={shake}
         onStart={() => connRef.current?.send({ type: "start" })} />
-      <div ref={camRef} className="pointer-events-none fixed bottom-4 right-4 w-60 overflow-hidden rounded-xl empty:hidden border-4 border-black shadow-[5px_5px_0_#111]" />
+      <div ref={camRefCb} className="pointer-events-none fixed bottom-4 right-4 w-60 overflow-hidden rounded-xl empty:hidden border-4 border-black shadow-[5px_5px_0_#111]" />
     </div>
   );
 }

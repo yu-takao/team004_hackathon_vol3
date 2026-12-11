@@ -7,11 +7,16 @@ import type { InputMsg } from "./types";
 
 export function startInput(
   send: (msg: InputMsg) => void,
-  ui: { camEl: HTMLElement; setStatus(text: string): void; setHelp(text: string): void },
+  ui: {
+    camEl: HTMLElement; setStatus(text: string): void; setHelp(text: string): void;
+    onPose?(person: unknown, counter: unknown): void; onMiss?(exercise: string): void;
+  },
 ): void {
   startWebInput((msg) => send(msg as InputMsg), {
     setHelp: ui.setHelp,
     setStatus: ui.setStatus,
     camEl: () => ui.camEl,
+    onPose: ui.onPose,
+    onMiss: ui.onMiss,
   });
 }

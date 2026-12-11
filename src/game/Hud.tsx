@@ -185,7 +185,7 @@ export function Hud({ ref, frame, status, help, onStart, onShake }: {
   return (
     <div className="fx-font pointer-events-none fixed inset-0 select-none overflow-hidden text-white">
       {/* 上：札と残り時間 */}
-      {frame && !idle && (
+      {frame && !idle && frame.phase !== "training" && ( /* 筋トレタイムは TrainingView が札とタイマーを出す */
         <>
           {frame.players.map((pl) => (
             <PlayerCard key={pl.id} pl={pl} wins={frame.score[pl.id - 1]} training={frame.phase === "training"}
@@ -282,7 +282,7 @@ export function Hud({ ref, frame, status, help, onStart, onShake }: {
           onClick={() => { setMuted(!muted); setMutedState(!muted); }} title="音">
           {muted ? "🔇" : "🔊"}
         </button>
-        <div className="whitespace-pre font-sans text-xs text-white/60">{help}</div>
+        {frame?.phase !== "training" && <div className="whitespace-pre font-sans text-xs text-white/60">{help}</div>}
       </div>
     </div>
   );

@@ -2,15 +2,18 @@
  * 3D の空間（佐藤さん）：土俵・光・カメラと、1コマの位置をロボットに写す。
  * 物理の座標（x・y が地面、z が上）を、three.js の座標（x・z が地面、y が上）に (x, y, z) → (x, z, -y) で写す。
  * 舞台は Blender で作った形（assets/arena/canyon.glb：谷の真ん中の岩の柱と、その上の八角形の土俵）を読む。
- * キャラは矢島さんのアバター（assets/robot/duck.glb が 1P、chicken.glb が 2P）。部品ごとに、物理の骨の長さへ合わせて伸ばす
- * （物理のロボットは 1.74 m、アバターは 1.2 m 想定で脚が短いため。物理は変えない）。読めるまでと読めないときは、
- * MuJoCo の当たり判定と同じ形の棒人間で描く（sim/robot.xml の寸法）。
- * カメラは、この画面の人（1P、2P の画面は URL に ?player=2）のキャラの背後の上から、相手の方を見下ろす。
+ * 体は、assets/robot/ のアバター（1P アヒル、2P ニワトリ。物理の体の寸法に合わせてある）で描く。腕・脚は筋肉量の段階で太る
+ * （assets/robot/muscle_look.json）。モデルを読み終えるまでは、MuJoCo の当たり判定と同じ形の棒人間で描く（sim/robot.xml の寸法）。
+ * カメラは、この画面の人（1P、2P の画面は URL に ?player=2）のロボットの背後の上から、相手の方を見下ろす。
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import muscleLook from "../../assets/robot/muscle_look.json";
-import type { Frame, GameEvent, Group, PlayerId, RobotParts } from "./types";
+import chickenUrl from "../../assets/robot/chicken.glb?url";
+import duckUrl from "../../assets/robot/duck.glb?url";
+import { MORPH, STEPS, muscleStep } from "./muscleLook";
+import type { Frame, GameEvent, Group, PlayerId } from "./types";
+
+const AVATAR_URL: Record<PlayerId, string> = { 1: duckUrl, 2: chickenUrl };
 
 const COLORS: Record<PlayerId, number> = { 1: 0x2f7dd1, 2: 0xd1442f }; // 1P 青、2P 赤（UI と同じ）
 
@@ -84,72 +87,13 @@ const SHAPES: Record<string, { group: Group | null; items: Item[] }> = {
 
 interface PartView {
   root: THREE.Group;
-  thick: THREE.Group; // 筋肉量で太さを変える分（関節の球は変えない）
+  thick: THREE.Group; // 筋肉量で太さを変える分（関節の球は変えない）。アバターでは使わない
   group: Group | null;
-  morphs: THREE.Mesh[]; // アバターの部品（形のキー muscle を持つもの）。空なら棒人間
+  morphs?: { mesh: THREE.Mesh; index: number }[]; // アバター：筋肉量で太らせる形のキー
+  shown?: number; // アバター：いま見せている太さ（段階の weight へなめらかに近づける）
 }
 
-// アバター（矢島さんの glb）。部品の原点は部位の中心、向きは three と同じ（x が前、y が上、z が右）
-const AVATAR_URL: Record<PlayerId, string> = { 1: "/assets/robot/duck.glb", 2: "/assets/robot/chicken.glb" };
-/** 部品を物理の骨へ合わせる。scale は (前, 上, 横) の倍率、at は部位の中心からのずれ（m、three の向き） */
-const AVATAR_FIT: Record<string, { scale?: Vec3; at?: Vec3 }> = {
-  head: { at: [0, -0.12, 0] }, // 頭の原点は首の付け根。胴の上に載せる
-  thigh_l: { scale: [1.3, 1.5, 1.3], at: [0, -0.01, 0] }, // 太もも 0.32 m → 物理の股関節からひざ（0.42 m）と重なり分
-  thigh_r: { scale: [1.3, 1.5, 1.3], at: [0, -0.01, 0] },
-};
-// すね（足先を含む 1 つの部品）は、足首で 2 つに分け、すねは物理のすねへ伸ばし、足先は物理の足（足首で曲がる）に付ける
-const SHIN_ANKLE_Y = -0.095; // glb のすねの、足先が始まる高さ
-const SHIN_TOP_Y = 0.16;
-const SHIN_TO = [-0.277, 0.2]; // 物理のすねの中心から見た、足首の少し下からひざの少し上まで（sim/robot.xml：ひざから足首 0.42 m）
-const LEG_THICK = 1.3; // 脚の太さの倍率（長さに合わせて少し太く）
-const FOOT_SCALE = 1.4;
-/** 筋肉量（1.0 が基準）→ 形のキー muscle の重み（assets/robot/muscle_look.json の段） */
-function muscleWeight(v: number): number {
-  for (const st of muscleLook.steps) if (st.below === null || v < st.below) return st.weight;
-  return 0;
-}
-
-/**
- * 形を写し取って、三角形のうち keep のものだけを残し、頂点を map で動かす。
- * 形のキーの差分は dscale で同じ倍率をかけ、向き（法線）は伸ばした分だけ直す。
- */
-function reshape(
-  src: THREE.BufferGeometry,
-  keep: (cy: number) => boolean,
-  map: (v: THREE.Vector3) => void,
-  dscale: Vec3,
-): THREE.BufferGeometry {
-  const geo = src.clone();
-  const pos = geo.getAttribute("position") as THREE.BufferAttribute;
-  const idx = geo.index ? Array.from(geo.index.array as ArrayLike<number>) : [...Array(pos.count).keys()];
-  const kept: number[] = [];
-  for (let i = 0; i < idx.length; i += 3) {
-    const cy = (pos.getY(idx[i]) + pos.getY(idx[i + 1]) + pos.getY(idx[i + 2])) / 3;
-    if (keep(cy)) kept.push(idx[i], idx[i + 1], idx[i + 2]);
-  }
-  geo.setIndex(kept);
-  const v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    map(v);
-    pos.setXYZ(i, v.x, v.y, v.z);
-  }
-  const nrm = geo.getAttribute("normal") as THREE.BufferAttribute | undefined;
-  if (nrm) {
-    for (let i = 0; i < nrm.count; i++) {
-      v.set(nrm.getX(i) / dscale[0], nrm.getY(i) / dscale[1], nrm.getZ(i) / dscale[2]).normalize();
-      nrm.setXYZ(i, v.x, v.y, v.z);
-    }
-  }
-  for (const d of geo.morphAttributes.position ?? []) {
-    for (let i = 0; i < d.count; i++) d.setXYZ(i, d.getX(i) * dscale[0], d.getY(i) * dscale[1], d.getZ(i) * dscale[2]);
-  }
-  geo.computeBoundingBox();
-  geo.computeBoundingSphere();
-  return geo;
-}
-
-export function createScene(el: HTMLElement, parts: RobotParts): GameScene {
+export function createScene(el: HTMLElement): GameScene {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(devicePixelRatio);
   renderer.shadowMap.enabled = true;
@@ -282,70 +226,47 @@ export function createScene(el: HTMLElement, parts: RobotParts): GameScene {
         (it.ball && it.color === JOINT ? root : thick).add(m);
       }
       scene.add(root);
-      out[name] = { root, thick, group: s.group, morphs: [] };
+      out[name] = { root, thick, group: s.group };
     }
-    loadAvatar(id, out);
     return out;
   }
   const robots = new Map<PlayerId, Record<string, PartView>>();
 
-  // アバターを読み、棒人間の部品と置き換える（同じ root に付けるので、動かし方は変わらない）
-  function loadAvatar(id: PlayerId, views: Record<string, PartView>) {
+  // アバター（assets/robot/）。読み終えたら、棒人間を消して差し替える
+  const avatars = new Map<PlayerId, THREE.Object3D>();
+  for (const id of [1, 2] as PlayerId[]) {
     new GLTFLoader()
       .loadAsync(AVATAR_URL[id])
       .then((gltf) => {
         if (disposed) return;
-        const attach = (name: string, obj: THREE.Object3D) => {
-          const v = views[name];
-          if (!v) return;
-          for (const c of v.root.children) c.visible = false; // 棒人間を隠す
-          v.root.add(obj);
-          obj.traverse((c) => {
-            if (!(c instanceof THREE.Mesh)) return;
-            c.castShadow = true;
-            c.receiveShadow = true;
-            if (c.morphTargetDictionary?.[muscleLook.morph] !== undefined) v.morphs.push(c);
-          });
-        };
-        for (const name of Object.keys(parts.parts)) { // glb の部品の名前は mock/robot_parts.json と同じ（11 部品）
-          const node = gltf.scene.getObjectByName(name);
-          if (!node) continue;
-          node.removeFromParent();
-          node.position.set(0, 0, 0);
-          node.quaternion.identity();
-          node.scale.set(1, 1, 1);
-          if (name.startsWith("shin_")) {
-            const mesh = node instanceof THREE.Mesh ? node : (node.children.find((c) => c instanceof THREE.Mesh) as THREE.Mesh | undefined);
-            if (!mesh) continue;
-            const [lo, hi] = SHIN_TO;
-            const k = (hi - lo) / (SHIN_TOP_Y - SHIN_ANKLE_Y);
-            const shin = reshape(
-              mesh.geometry,
-              (cy) => cy >= SHIN_ANKLE_Y,
-              (p) => p.set(p.x * LEG_THICK, lo + (p.y - SHIN_ANKLE_Y) * k, p.z * LEG_THICK),
-              [LEG_THICK, k, LEG_THICK],
-            );
-            // 足先：足首（glb の x = 0）を物理の足首（足の中心から 0.06 m 後ろ、0.06 m 上）へ、足の裏を物理の足の裏へ
-            const footBottom = mesh.geometry.boundingBox?.min.y ?? -0.13;
-            const foot = reshape(
-              mesh.geometry,
-              (cy) => cy < SHIN_ANKLE_Y,
-              (p) => p.set(p.x * FOOT_SCALE - 0.06, (p.y - footBottom) * 1.2 - 0.02, p.z * FOOT_SCALE),
-              [FOOT_SCALE, 1.2, FOOT_SCALE],
-            );
-            attach(name, new THREE.Mesh(shin, mesh.material));
-            attach(name.replace("shin_", "foot_"), new THREE.Mesh(foot, mesh.material));
-            continue;
-          }
-          const fit = AVATAR_FIT[name];
-          const wrap = new THREE.Group();
-          if (fit?.scale) wrap.scale.set(...fit.scale);
-          if (fit?.at) wrap.position.set(...fit.at);
-          wrap.add(node);
-          attach(name, wrap);
-        }
+        avatars.set(id, gltf.scene);
+        const old = robots.get(id);
+        if (old) for (const v of Object.values(old)) scene.remove(v.root);
+        robots.delete(id); // 次の1コマで makeAvatar から作り直す
       })
-      .catch((e) => console.warn("アバターを読めない（棒人間で描く）:", e));
+      .catch((e) => console.warn("アバターを読めない:", e));
+  }
+  function makeAvatar(tmpl: THREE.Object3D): Record<string, PartView> {
+    const copy = tmpl.clone(true); // 形と材質は共有し、形のキーの重みだけ体ごとに持つ
+    const out: Record<string, PartView> = {};
+    for (const node of [...copy.children]) {
+      const name = node.name;
+      const group = (SHAPES[name]?.group ?? null) as Group | null;
+      const root = new THREE.Group();
+      node.position.set(0, 0, 0); // ノードの原点 = 部位の中心。位置と向きは root に1コマごとに入れる
+      root.add(node);
+      const morphs: { mesh: THREE.Mesh; index: number }[] = [];
+      node.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        o.castShadow = true;
+        o.receiveShadow = true;
+        const index = o.morphTargetDictionary?.[MORPH];
+        if (index !== undefined) morphs.push({ mesh: o, index });
+      });
+      scene.add(root);
+      out[name] = { root, thick: new THREE.Group(), group, morphs };
+    }
+    return out;
   }
 
   // 当たったときの光と、画面の揺れ
@@ -448,17 +369,25 @@ export function createScene(el: HTMLElement, parts: RobotParts): GameScene {
       }
       for (const pl of frame.players) {
         let views = robots.get(pl.id);
-        if (!views) robots.set(pl.id, (views = makeRobot(pl.id)));
+        if (!views) {
+          const tmpl = avatars.get(pl.id);
+          robots.set(pl.id, (views = tmpl ? makeAvatar(tmpl) : makeRobot(pl.id)));
+        }
         for (const [name, f] of Object.entries(pl.parts)) {
           const v = views[name];
           if (!v) continue;
           v.root.position.set(f.pos[0], f.pos[2], -f.pos[1]);
           v.root.quaternion.set(f.quat[1], f.quat[3], -f.quat[2], f.quat[0]); // (w, x, y, z) → three の (x, z, -y, w)
           const muscle = v.group ? (pl.muscle?.[v.group] ?? 1) : 1; // 腰・胴・頭（group が null）は筋肉量を持たない
-          const s = Math.max(0.4, Math.min(1.8, 0.55 + 0.45 * muscle)); // 筋肉量で太さを変える（棒人間）
-          v.thick.scale.set(s, 1, s);
-          const w = muscleWeight(muscle); // アバターは形のキーで太くする
-          for (const m of v.morphs) m.morphTargetInfluences![m.morphTargetDictionary![muscleLook.morph]] = w;
+          if (v.morphs) {
+            // アバター：段階（貧弱・そこそこ・特化）の太さへ、むくっと近づける
+            const target = v.group ? STEPS[muscleStep(muscle)].weight : 0;
+            v.shown = (v.shown ?? target) + (target - (v.shown ?? target)) * 0.2;
+            for (const m of v.morphs) m.mesh.morphTargetInfluences![m.index] = v.shown;
+          } else {
+            const s = Math.max(0.4, Math.min(1.8, 0.55 + 0.45 * muscle)); // 筋肉量で太さを変える
+            v.thick.scale.set(s, 1, s);
+          }
           v.root.visible = muscle > 0;
         }
       }

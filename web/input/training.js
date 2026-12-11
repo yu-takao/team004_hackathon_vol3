@@ -34,7 +34,7 @@ export function createTrainingView(el, { player = 1 } = {}) {
       <div class="trn-timer"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="bg"/><circle cx="50" cy="50" r="44" class="fg"/></svg><b>--</b></div>
     </div>
     <div class="trn-muscle">
-      <h3>ロボットの筋肉</h3>
+      <h3>筋肉</h3>
       ${names.map((n) => `<div class="trn-m" data-e="${n}"><span>${INFO[n].part}</span><i><em></em></i><b>1.00</b></div>`).join("")}
     </div>
     <div class="trn-cards">

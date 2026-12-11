@@ -1,7 +1,8 @@
 """アヒルとニワトリのアバターを Blender で組み立て、glb に書き出す。
 
 Blender の中で実行する（MCP なら exec(open(<このファイル>).read())）。
-- 部品の名前・中心の位置は mock/robot_parts.json の 11 部品にそろえる（物体の原点 = 部位の中心 rest）
+- 部品の名前は mock/robot_parts.json の 11 部品と、物理の足（foot_l・foot_r）。物体の原点は物理の部位の中心
+  （sim/arena.py の PART_BODY。1コマの pos と同じ点）。形は物理の体の寸法（身長 約1.7 m）に合わせて伸ばす
 - 腕と脚の部品には形のキー（シェイプキー）"muscle" を持たせる：0 = 貧弱、1 = 一点特化
   段階（貧弱・そこそこ・特化）と筋肉量の対応は assets/robot/muscle_look.json で決める
 - 書き出し：assets/robot/duck.glb・assets/robot/chicken.glb
@@ -189,15 +190,17 @@ def shin(b, m, side):
         r += m * MUSCLE_GAIN * (0.025 * g(t, 0.3, 0.25) * facing(th, math.pi, 1) + 0.026 * (1 - 0.6 * t))
         return r, r * 0.95
 
-    b.tube(m, 0.30, 0.05, lambda t: (0.0, side * 0.09), radius, lambda t: "skin", cap_top=0.033 + 0.05 * m, cap_bot=0.022 + 0.015 * m)
+    b.tube(m, 0.30, 0.02, lambda t: (0.0, side * 0.09), radius, lambda t: "skin", cap_top=0.033 + 0.05 * m, cap_bot=0.022 + 0.015 * m)
 
-    # 足（底を平らに、つま先を広く）
-    def foot(x, y, z, rx, ry, rz):
+
+def foot(b, m, side):
+    """足（物理では別の体 foot_l・foot_r。足首で曲がる）。底を平らに、つま先を広く"""
+    def shape(x, y, z, rx, ry, rz):
         u = (x / rx + 1) / 2
         return x, y * (0.8 + 0.35 * u), (z * 0.45 if z < 0 else z) - 0.004 * u
 
     b.blob(m, (0.045, side * 0.09, 0.024), lambda m: (0.08 + 0.015 * m, 0.036 + 0.012 * m, 0.026 + 0.004 * m),
-           "skin", rings=12, seg=24, shape=foot)
+           "skin", rings=12, seg=24, shape=shape)
 
 
 def pelvis(b, m):
@@ -273,20 +276,48 @@ SHAPES = {
     "thigh_r": lambda b, m, kind: thigh(b, m, -1),
     "shin_l": lambda b, m, kind: shin(b, m, 1),
     "shin_r": lambda b, m, kind: shin(b, m, -1),
+    "foot_l": lambda b, m, kind: foot(b, m, 1),
+    "foot_r": lambda b, m, kind: foot(b, m, -1),
 }
+
+# 物理の体（sim/robot.xml・sim/arena.py の PART_BODY）に合わせる。形は mock の寸法（身長 約1.2 m）で作り、部位ごとに
+# 物理の体（身長 約1.7 m）へ伸ばす。(形の上の基準点, 物理の部位の中心, 縦の倍率, 横の倍率)。
+# 物理の部位の中心 = 立ったときの、その部位の位置（1コマの pos と同じ点）。glb のノードの原点をここに置く
+SIM = {
+    "pelvis":      ((0.0, 0.0, 0.62),   (0.0, 0.0, 0.96),     1.2,  1.0),
+    "torso":       ((0.0, 0.0, 0.86),   (0.005, 0.0, 1.24),   1.13, 1.0),
+    "head":        ((0.0, 0.0, 1.19),   (0.01, 0.0, 1.62),    1.0,  1.0),
+    "upper_arm_l": ((0.0, 0.22, 0.88),  (0.0, 0.21, 1.295),   1.08, 1.0),
+    "lower_arm_l": ((0.0, 0.22, 0.62),  (0.0, 0.21, 0.975),   1.05, 1.0),
+    "upper_arm_r": ((0.0, -0.22, 0.88), (0.0, -0.21, 1.295),  1.08, 1.0),
+    "lower_arm_r": ((0.0, -0.22, 0.62), (0.0, -0.21, 0.975),  1.05, 1.0),
+    "thigh_l":     ((0.0, 0.09, 0.42),  (0.0, 0.09, 0.73),    1.5,  1.12),
+    "shin_l":      ((0.0, 0.09, 0.183), (0.0, 0.09, 0.317),   1.73, 1.12),
+    "foot_l":      ((0.045, 0.09, 0.024), (0.06, 0.09, 0.02), 1.7,  1.3),
+    "thigh_r":     ((0.0, -0.09, 0.42), (0.0, -0.09, 0.73),   1.5,  1.12),
+    "shin_r":      ((0.0, -0.09, 0.183), (0.0, -0.09, 0.317), 1.73, 1.12),
+    "foot_r":      ((0.045, -0.09, 0.024), (0.06, -0.09, 0.02), 1.7, 1.3),
+}
+GROUP = {n: PARTS[n]["group"] if n in PARTS else ("leg_l" if n.endswith("_l") else "leg_r") for n in SIM}
+
+
+def to_local(name, verts):
+    """形の座標 → 物理の部位の中心から見た座標"""
+    (ax, ay, az), _, kz, kxy = SIM[name]
+    return [((x - ax) * kxy, (y - ay) * kxy, (z - az) * kz) for x, y, z in verts]
 
 
 # ---------------------------------------------------------------- 組み立て
 def make_part(name, kind, coll):
-    rest = PARTS[name]["rest"]
-    has_muscle = PARTS[name]["group"] is not None
+    rest = SIM[name][1]
+    has_muscle = GROUP[name] is not None
     b0 = Builder()
     SHAPES[name](b0, 0.0, kind)
     if name == "head":
         px, py, pz = HEAD_PIVOT
         b0.verts = [(px + (x - px) * HEAD_SCALE, py + (y - py) * HEAD_SCALE, pz + (z - pz) * HEAD_SCALE)
                     for x, y, z in b0.verts]
-    verts0 = [(x - rest[0], y - rest[1], z - rest[2]) for x, y, z in b0.verts]
+    verts0 = to_local(name, b0.verts)
 
     mesh = bpy.data.meshes.new(f"{kind}.{name}")
     mesh.from_pydata(verts0, [], b0.faces)
@@ -306,7 +337,7 @@ def make_part(name, kind, coll):
     obj.location = rest
     coll.objects.link(obj)
     obj["part"] = name
-    obj["group"] = PARTS[name]["group"] or ""
+    obj["group"] = GROUP[name] or ""
 
     if has_muscle:
         b1 = Builder()
@@ -314,8 +345,8 @@ def make_part(name, kind, coll):
         assert len(b1.verts) == len(verts0)
         obj.shape_key_add(name="Basis", from_mix=False)
         key = obj.shape_key_add(name="muscle", from_mix=False)
-        for i, (x, y, z) in enumerate(b1.verts):
-            key.data[i].co = (x - rest[0], y - rest[1], z - rest[2])
+        for i, co in enumerate(to_local(name, b1.verts)):
+            key.data[i].co = co
         key.slider_min, key.slider_max = 0.0, 1.0
     return obj
 
@@ -336,7 +367,7 @@ def clear_avatar(kind):
 
 def build(kind):
     coll = clear_avatar(kind)
-    for name in PARTS:
+    for name in SIM:
         make_part(name, kind, coll)
     return coll
 
