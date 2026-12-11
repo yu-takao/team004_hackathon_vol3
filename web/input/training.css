@@ -1,0 +1,66 @@
+/* 筋トレタイムの画面（web/input/training.js）。.trn の中だけに効く */
+.trn { position: relative; overflow: hidden; background: #101218; color: #fff; user-select: none;
+  font-family: "Segoe UI", "Yu Gothic UI", Meiryo, sans-serif; container-type: size; }
+.trn-bg { position: absolute; inset: 0; }
+.trn-bg .trn-video, .trn-bg .trn-sk { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.trn-bg .trn-video { filter: brightness(.6) saturate(.8); }
+.trn.no-video .trn-bg { background: radial-gradient(ellipse at 50% 40%, #2a2f3d, #101218 70%); }
+.trn-bg::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(#000a, transparent 22%, transparent 55%, #000c); }
+
+/* 上：プレイヤー・題・残り時間 */
+.trn-top { position: absolute; top: 2.5cqh; left: 2.5cqw; right: 2.5cqw; display: flex; align-items: center; gap: 2cqw; }
+.trn-p { font-size: 4cqh; font-weight: 800; padding: .2em .6em; border-radius: .4em; background: #2f7dd1; }
+.trn-p.p2 { background: #d1442f; }
+.trn-title { font-size: 5.5cqh; font-weight: 800; letter-spacing: .05em; text-shadow: 0 .1em .4em #000; flex: 1; }
+.trn-title small { font-size: .5em; font-weight: 600; margin-left: .6em; opacity: .8; }
+.trn-timer { position: relative; width: 14cqh; height: 14cqh; }
+.trn-timer svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.trn-timer circle { fill: #0009; stroke-width: 8; }
+.trn-timer .bg { stroke: #fff3; }
+.trn-timer .fg { fill: none; stroke: #e6e400; stroke-dasharray: 276.5; stroke-linecap: round; transition: stroke-dashoffset .2s linear; }
+.trn-timer b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 6cqh; font-variant-numeric: tabular-nums; }
+.trn.hurry .trn-timer .fg { stroke: #ff4d4d; }
+.trn.hurry .trn-timer b { color: #ff6b6b; animation: trn-beat 1s infinite; }
+
+/* 右：ロボットの筋肉（真ん中は人が映るので空けておく） */
+.trn-muscle { position: absolute; right: 2.5cqw; top: 21cqh; width: 23cqw; padding: 2cqh 1.6cqw; border-radius: 1.6cqh; background: #000a; backdrop-filter: blur(4px); }
+.trn-muscle h3 { margin: 0 0 1.4cqh; font-size: 2.6cqh; font-weight: 700; opacity: .85; }
+.trn-m { position: relative; display: grid; grid-template-columns: 2.2em 1fr 2.8em; align-items: center; gap: .6em; font-size: 3cqh; margin: 1.6cqh 0; }
+.trn-m i { height: 2cqh; background: #fff2; border-radius: 1cqh; overflow: hidden; }
+.trn-m em { display: block; height: 100%; width: 50%; border-radius: inherit; transition: width .3s; }
+.trn-m[data-e="jab"] em { background: #ffb02e; }
+.trn-m[data-e="squat"] em { background: #3fd0ff; }
+.trn-m b { text-align: right; font-variant-numeric: tabular-nums; }
+.trn-m.pop b { animation: trn-pop .45s; }
+
+/* 左：種目のカード（縦に並べる） */
+.trn-cards { position: absolute; left: 2.5cqw; top: 21cqh; bottom: 4cqh; width: 27cqw; display: flex; flex-direction: column; gap: 2.4cqh; }
+.trn-card { position: relative; flex: 1; padding: 2.2cqh 1.8cqw; border-radius: 1.6cqh; background: #000b; backdrop-filter: blur(4px);
+  border: .35cqh solid color-mix(in srgb, var(--c) 45%, transparent); transition: border-color .15s, opacity .2s;
+  display: flex; flex-direction: column; }
+.trn-name { font-size: 4cqh; font-weight: 800; color: var(--c); }
+.trn-name small { display: block; font-size: .55em; font-weight: 600; color: #ddd; margin-top: .2em; }
+.trn-count { position: absolute; right: 1.8cqw; top: 1.6cqh; }
+.trn-count b { font-size: 12cqh; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.trn-count span { font-size: 3cqh; margin-left: .2em; opacity: .8; }
+.trn-meter { margin-top: auto; height: 2.4cqh; background: #fff2; border-radius: 2cqh; overflow: hidden; }
+.trn-meter i { display: block; height: 100%; width: 0; background: var(--c); border-radius: inherit; transition: width .08s; }
+.trn-hint { margin-top: 1.2cqh; font-size: 3.2cqh; font-weight: 700; min-height: 1.3em; }
+.trn-card.armed { border-color: var(--c); }
+.trn-card.armed .trn-meter i { background: #fff; }
+.trn-card.hidden { opacity: .55; }
+.trn-card.hidden .trn-hint { color: #ffb3b3; }
+.trn-card.pop { animation: trn-pop .45s; }
+.trn-plus { position: absolute; right: 2cqw; top: 15.5cqh; font-size: 6cqh; font-weight: 900; color: var(--c); opacity: 0; pointer-events: none; text-shadow: 0 0 .3em #000; }
+.trn-card.pop .trn-plus { animation: trn-up .7s ease-out; }
+
+/* 真ん中の大きな文字 */
+.trn-msg { position: absolute; left: 0; right: 0; top: 38cqh; text-align: center; font-size: 10cqh; font-weight: 900;
+  text-shadow: 0 .05em .3em #000, 0 0 .6em #e6e40088; opacity: 0; transform: scale(.8); transition: opacity .2s, transform .2s; pointer-events: none; }
+.trn-msg.on { opacity: 1; transform: scale(1); }
+.trn.off .trn-cards, .trn.off .trn-timer { opacity: .35; }
+
+@keyframes trn-pop { 0% { transform: scale(1); } 30% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes trn-up { 0% { opacity: 0; transform: translateY(1cqh); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6cqh); } }
+@keyframes trn-beat { 50% { transform: scale(1.12); } }

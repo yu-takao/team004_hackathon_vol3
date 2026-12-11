@@ -84,4 +84,23 @@ export class RepCounter {
     return done;
   }
   reset() { for (const k in this.counts) this.counts[k] = 0; }
+
+  // 画面の手応え用。種目ごとに { progress: 0〜1（戻りの位置で 0、行きの閾値で 1）, armed: 行ききって戻り待ちか, seen: 映っているか }
+  status() {
+    const out = {};
+    for (const [name, cfg] of Object.entries(this.ex)) {
+      let progress = 0, armed = false, seen = false;
+      for (const key of cfg.keys) {
+        const h = this.hs[key];
+        if (this.values[key] != null) seen = true;
+        if (h.ema == null) continue;
+        let x = cfg.abs ? Math.abs(h.ema) : h.ema;
+        const p = (x - cfg.off) / (cfg.on - cfg.off); // dir が負でも、on と off の向きで正しく 0〜1 になる
+        progress = Math.max(progress, Math.min(1, Math.max(0, p)));
+        armed = armed || h.active;
+      }
+      out[name] = { progress, armed, seen };
+    }
+    return out;
+  }
 }

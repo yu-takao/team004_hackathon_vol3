@@ -148,7 +148,7 @@ loadRecs();
 $("#recs").onchange = async () => {
   const f = $("#recs").value;
   if (!f) return;
-  const rec = await (await fetch(`/input/out/${f}`)).json();
+  const rec = await (await fetch(`/input/out/${f}`, { cache: "no-store" })).json();
   counter = new RepCounter(); history = [];
   replaying = true;
   const [w, h] = rec.size?.[0] ? rec.size : [1280, 720];
