@@ -6,10 +6,13 @@ server/main.py がこれを読み込んで使う。物理の中身は sim/sumo.p
 ブラウザから届く入力（mock/input.sample.json）:
   pose:   arm_l / arm_r の shoulder_pitch・shoulder_roll・elbow（rad）と lean（体を左に倒すと正）をそのまま関節へ。
           shoulder_yaw や、関節の名前で書いた "joints" も受け取る（sim/README.md の関節の表）。
+          leg_l / leg_r の hip_pitch・hip_roll・knee（カメラで脚が映っているときだけ）は、脚へはそのまま渡さず、
+          キック（片足を素早く上げる）としゃがみ（両ひざを曲げる）の読み取りに使う（脚をそのまま動かすと倒れるため）。
   action: kick（右足で蹴る）、dodge_l / dodge_r（横へよける。速さは脚の筋肉量で変わる）。決まった動きを 0.4〜0.6 秒出す。
 ゲームとして補っていること（ブラウザの入力に前後の動きが無いため）:
   - 2体は自動で相手へ近づき、腰と腰の間を APPROACH m まで詰める（下がりはしない）。押し返されると、また詰める
   - 腕を伸ばし始めたら、パンチを1発まるごと出す（キーを一瞬押しただけでも、伸ばしきって戻す）。
+    パンチとキックは、人の手（足）の向く方へ打ち、当たった相手はその向きへ飛ぶ
     相手が離れていれば一気に踏み込み、着いたところで腕を突き出す。キックも同じく踏み込んでから蹴る
   - 相手が遠いときは、速く詰める
   - 腕を前へ伸ばすと、その分だけ腰をひねって前へ乗り出し、半歩踏み込む（パンチが届くように）
@@ -36,12 +39,33 @@ DODGE_TIME = 0.4        # 秒
 DODGE_SLIDE = 0.25      # 秒。この間だけ横へ滑る
 CHASE = 1.5             # 相手が遠いときに足す、詰める速さ（すり足の速さの倍率。1.0 で 0.6 m/秒）
 # パンチ（入力の腕の伸び始めで、1発まるごと出す）
-PUNCH_ON = 0.2          # 入力の腕の伸び具合がここを超えたらパンチを始める
+PUNCH_ON = 0.2          # 入力の腕の伸び具合がここを超え、
+PUNCH_RISE = 0.15       # 直前 PUNCH_WINDOW 秒の いちばん低いところからこれだけ伸ばしたら（＝素早く突き出したら）パンチを始める
+PUNCH_WINDOW = 0.3      # 秒
+PUNCH_FULL = 0.5        # ゆっくりでも、ここまで伸ばしたらパンチを始める
 PUNCH_OFF = 0.08        # ここまで戻したら、次のパンチを受け付ける
+# （カメラの腕の角度は少し揺れるので、構えた腕や、ゆっくり動かした腕でパンチが出ないよう、素早さも見る）
 PUNCH_OUT = 0.12        # 秒。腕を突き出すのにかける時間
 PUNCH_HOLD = 0.15       # 秒。突き出したまま保つ時間
 PUNCH_RATE = 40.0       # rad/秒。パンチ中の腕の関節が目標へ近づく速さの上限（ふだんは 14）
 PUNCH_POSE = {"shoulder_pitch": 1.62, "shoulder_roll": 0.0, "elbow": 0.0}   # 突き出した腕（肩の高さで、まっすぐ前）
+# 打つ向き（人の手や足の向く方。攻める側から見て左が正）
+AIM_MAX = 1.2           # rad。相手を飛ばす向きを、相手の方からここまで曲げる（約 70°）
+PUNCH_AIM_GAIN = 0.5    # ロボットの腕は、人の手の向きのこの割合だけ横へ向ける（向けすぎると相手に当たらないため）
+PUNCH_ROLL = (-0.5, 0.6)  # パンチ中の shoulder_roll（横へ開くと正）の範囲
+# キック（カメラの脚：片足の太ももを素早く上げたら、その足で蹴る）
+KICK_ON = 0.5           # 太ももの上がり具合（0〜1）がここを超え、
+KICK_RISE = 0.3         # 直前 KICK_WINDOW 秒の いちばん低いところからこれだけ上げたら蹴る
+KICK_WINDOW = 0.4       # 秒
+KICK_FULL = 0.95        # ゆっくりでも、ここまで上げたら蹴る
+KICK_OFF = 0.2          # ここまで下ろしたら、次のキックを受け付ける
+KICK_OTHER = 0.35       # もう片方の足の上がり具合がこれより上なら、蹴らない（しゃがんだだけ）
+KICK_ROLL_GAIN = 0.0    # ロボットの足は前へ蹴る（横へ開くと相手に当たらないため）。飛ばす向きは人の足の向きのまま
+KICK_ROLL = (-0.3, 0.7)
+KICK_REPEAT = 1.0       # 秒。脚で蹴ったあとこの間に届いた kick の知らせ（足首がひざより上）は、同じキックとみなす
+# しゃがみ（カメラの脚：両ひざを曲げたら、その分だけしゃがむ）
+CROUCH_KNEE = (0.3, 1.7)     # rad。人のひざの曲がりがこの間で、しゃがみの深さ 0〜1（深くしゃがむほど深く）
+CROUCH_POSE = {"hip_pitch": 1.6, "knee": 2.3, "ankle_pitch": 0.6}   # いちばん深くしゃがんだ姿勢（頭が 1.62 → 約 1.0 m）
 # 踏み込み
 DASH_SPEED = 5.0        # m/秒
 DASH_MAX = 2.4          # m。一度に踏み込む距離の上限
@@ -98,6 +122,15 @@ def _quat_mul(a, b):
 EDGE_MARGIN = 0.08   # 自分から前へ出るのは、場外の線よりこれだけ内側まで
 
 
+def limb_aim(pitch: float, roll: float, side: str) -> float:
+    """上の骨（上腕・太もも）の水平の向き（rad、自分から見て左が正）。pitch は前へ上げる角度、roll は横へ開く角度。
+
+    骨の向き = (sin pitch · cos roll, ±sin roll, -cos pitch · cos roll)（前・左・上。左の手足は + が左）。
+    """
+    sign = 1.0 if side == "l" else -1.0
+    return float(np.clip(np.arctan2(sign * np.sin(roll), np.sin(pitch) * np.cos(roll)), -AIM_MAX, AIM_MAX))
+
+
 class Arena:
     radius = RING_RADIUS
 
@@ -128,6 +161,16 @@ class Arena:
         self.ext_in = {1: [0.0, 0.0], 2: [0.0, 0.0]}               # 入力の腕の伸び具合（左, 右）
         self.punch = {1: {"l": None, "r": None}, 2: {"l": None, "r": None}}   # パンチの (突き出し始める時刻, 終わる時刻)
         self.armed = {1: {"l": True, "r": True}, 2: {"l": True, "r": True}}   # 次のパンチを受け付けるか
+        self.cue_hist = {pid: {"l": [], "r": []} for pid in (1, 2)}   # 直近の (時刻, 腕の伸び具合)
+        self.punch_best = {pid: {"l": 0.0, "r": 0.0} for pid in (1, 2)}   # パンチ中にいちばん伸ばした入力（向きはそこで決める）
+        self.kick_side = {1: "r", 2: "r"}
+        self.kick_roll = {1: 0.0, 2: 0.0}
+        self.kick_best = {1: 0.0, 2: 0.0}
+        self.kick_hist = {pid: {"l": [], "r": []} for pid in (1, 2)}   # 直近の (時刻, 太ももの上がり具合)
+        self.kick_armed = {pid: {"l": True, "r": True} for pid in (1, 2)}
+        self.lift = {pid: {"l": 0.0, "r": 0.0} for pid in (1, 2)}
+        self.last_leg_kick = {1: -9.0, 2: -9.0}
+        self.crouch = {1: 0.0, 2: 0.0}       # しゃがみの深さ 0〜1
         self._seen_events = 0
         self._out_sent = {1: False, 2: False}
 
@@ -188,13 +231,28 @@ class Arena:
                 ext.append(float(np.clip((pitch - 0.6) / 0.9, 0, 1) * np.clip(1 - elbow / 1.5, 0, 1)))
                 # パンチの出かけ: 腕を上げ始め、肘を伸ばし始めたら1発出す（構えの肘を曲げた腕では出ない）
                 cue = float(np.clip((pitch - 0.5) / 0.9, 0, 1) * np.clip(1 - elbow / 1.6, 0, 1))
-                if cue >= PUNCH_ON and self.armed[player][side]:
+                now = self.sim.data.time
+                hist = self.cue_hist[player][side]
+                while hist and hist[0][0] < now - PUNCH_WINDOW:
+                    hist.pop(0)
+                low = min((c for _, c in hist), default=cue)   # 最初の1回は「伸ばした」とみなさない
+                hist.append((now, cue))
+                quick = cue - low >= PUNCH_RISE or cue >= PUNCH_FULL
+                roll = self.extra[player].get(f"{side}_shoulder_roll", 0.0)
+                aim = limb_aim(pitch, roll, side)
+                if self.punch[player][side] is not None and cue >= self.punch_best[player][side] - 0.05:
+                    self.punch_best[player][side] = max(cue, self.punch_best[player][side])
+                    s.aim[p][("fist", side)] = aim    # 打つ向きは、いちばん伸ばしたときの手の向き
+                if cue >= PUNCH_ON and quick and self.armed[player][side]:
                     self.armed[player][side] = False
                     self._start_punch(player, side)
+                    self.punch_best[player][side] = cue
+                    s.aim[p][("fist", side)] = aim
                 elif cue < PUNCH_OFF:
                     self.armed[player][side] = True
             self.ext_in[player] = ext
             self.reach[player] = max(ext)
+            self._read_legs(player, msg)
             out = dict(joints)
             # 腕を伸ばした側の肩を前へ出し、少し前へ乗り出す（右が前に出るのが torso_yaw の正）
             out.setdefault("torso_yaw", 0.35 * (ext[1] - ext[0]))
@@ -203,9 +261,8 @@ class Arena:
         elif kind == "action":
             act = msg.get("action")
             now = s.data.time
-            if act == "kick" and self.kick_t[player] is None:
-                lead = self._dash_in(player, KICK_REACH)
-                self.kick_t[player] = now + max(0.0, lead - 0.15)   # 踏み込んで着く少し前に蹴り始める
+            if act == "kick" and now - self.last_leg_kick[player] > KICK_REPEAT:
+                self._start_kick(player, "r", aim=None, roll=0.0)
             elif act in ("dodge_l", "dodge_r") and self.dodge[player] is None:
                 self.dodge[player] = (now, 1.0 if act == "dodge_l" else -1.0)
 
@@ -278,6 +335,67 @@ class Arena:
         s.dash(p, ahead * DASH_SPEED, t)
         return t
 
+    def _read_legs(self, pid: int, msg: dict) -> None:
+        """カメラの脚の角度から、キック（片足を素早く上げる）としゃがみ（両ひざを曲げる）を読む。脚が無ければ何もしない。"""
+        s, p = self.sim, pid - 1
+        now = s.data.time
+        legs = {k: msg.get(f"leg_{k}") for k in ("l", "r")}
+        knees = []
+        for k, leg in legs.items():
+            if not leg:
+                self.kick_hist[pid][k].clear()
+                self.lift[pid][k] = 0.0
+                continue
+            hp, hr = float(leg.get("hip_pitch") or 0.0), float(leg.get("hip_roll") or 0.0)
+            knees.append(float(leg.get("knee") or 0.0))
+            angle = float(np.arccos(np.clip(np.cos(hp) * np.cos(hr), -1.0, 1.0)))   # 太ももが真下からどれだけ上がったか
+            self.lift[pid][k] = float(np.clip((angle - 0.35) / 0.55, 0.0, 1.0))
+        # しゃがみ: 両ひざを曲げた分だけ（片足しか映っていないときは、しゃがまない）
+        lo, hi = CROUCH_KNEE
+        self.crouch[pid] = float(np.clip((min(knees) - lo) / (hi - lo), 0.0, 1.0)) if len(knees) == 2 else 0.0
+        s.crouch[p] = self.crouch[pid]
+        for k, leg in legs.items():
+            if not leg:
+                continue
+            other = "r" if k == "l" else "l"
+            cue = self.lift[pid][k]
+            hist = self.kick_hist[pid][k]
+            while hist and hist[0][0] < now - KICK_WINDOW:
+                hist.pop(0)
+            low = min((c for _, c in hist), default=cue)
+            hist.append((now, cue))
+            hp, hr = float(leg.get("hip_pitch") or 0.0), float(leg.get("hip_roll") or 0.0)
+            aim = limb_aim(hp, hr, k)
+            if self.kick_t[pid] is not None and self.kick_side[pid] == k and cue >= self.kick_best[pid]:
+                self.kick_best[pid] = cue
+                s.aim[p][("foot", k)] = aim     # 蹴る向きは、いちばん上げたときの足の向き
+                self.kick_roll[pid] = float(np.clip(KICK_ROLL_GAIN * hr, *KICK_ROLL))
+            quick = cue - low >= KICK_RISE or cue >= KICK_FULL
+            if (cue >= KICK_ON and quick and self.kick_armed[pid][k] and self.lift[pid][other] < KICK_OTHER
+                    and self.crouch[pid] < 0.5):
+                self.kick_armed[pid][k] = False
+                if self._start_kick(pid, k, aim=aim, roll=hr):
+                    self.last_leg_kick[pid] = now
+                    self.kick_best[pid] = cue
+            elif cue < KICK_OFF:
+                self.kick_armed[pid][k] = True
+
+    def _start_kick(self, pid: int, side: str, aim: float | None, roll: float) -> bool:
+        """side の足で蹴る。相手が遠ければ踏み込み、着く少し前に蹴り始める。aim は蹴る向き（None なら足の動く向きで押す）。"""
+        s, p = self.sim, pid - 1
+        if self.kick_t[pid] is not None or not self._can_attack(pid):
+            return False
+        now = s.data.time
+        lead = self._dash_in(pid, KICK_REACH)
+        self.kick_t[pid] = now + max(0.0, lead - 0.15)
+        self.kick_side[pid] = side
+        self.kick_roll[pid] = float(np.clip(KICK_ROLL_GAIN * roll, *KICK_ROLL))
+        s.aim[p].pop(("foot", "l"), None)
+        s.aim[p].pop(("foot", "r"), None)
+        if aim is not None:
+            s.aim[p][("foot", side)] = aim
+        return True
+
     def _start_punch(self, pid: int, side: str) -> None:
         """パンチを1発出す。相手が遠ければ踏み込み、着く直前に腕を突き出し始める。"""
         if not self._can_attack(pid):
@@ -299,6 +417,7 @@ class Arena:
             arm = [s.act[p][f"{side}_{k}"] for k in PUNCH_POSE]
             if now >= span[1] or not self._can_attack(pid):
                 self.punch[pid][side] = None
+                s.aim[p].pop(("fist", side), None)
                 s.rate[arm] = JOINT_RATE
                 for k in PUNCH_POSE:
                     j = f"{side}_{k}"
@@ -306,7 +425,12 @@ class Arena:
                 continue
             if now >= span[0]:
                 s.rate[arm] = PUNCH_RATE
-                out.update({f"{side}_{k}": v for k, v in PUNCH_POSE.items()})
+                pose = dict(PUNCH_POSE)
+                aim = s.aim[p].get(("fist", side))
+                if aim is not None:   # 人の手の向く方へ、腕を少し横へ向ける（左腕は左が外、右腕は右が外）
+                    outward = aim if side == "l" else -aim
+                    pose["shoulder_roll"] = float(np.clip(PUNCH_AIM_GAIN * outward, *PUNCH_ROLL))
+                out.update({f"{side}_{k}": v for k, v in pose.items()})
                 ext[i] = 1.0
         if out:
             out["torso_yaw"] = 0.35 * (ext[1] - ext[0])
@@ -352,21 +476,33 @@ class Arena:
                         legs = (self.muscle[pid]["leg_l"] + self.muscle[pid]["leg_r"]) / 2
                         s.side[p] = direction * float(np.clip(legs, 0.5, 1.5))
                     s.set_input(p, {"torso_roll": 0.4 * direction * np.sin(np.pi * t / DODGE_TIME)})
-            # キック（右足）。足を上げて伸ばし、戻す
+            # キック（kick_side の足）。足を上げて伸ばし、戻す。横蹴りは足を横へ開く
             s.kicking[p] = False
+            kicking_now = False
             if self.kick_t[pid] is not None and now >= self.kick_t[pid]:
                 t = now - self.kick_t[pid]
+                k = self.kick_side[pid]
                 if t > KICK_TIME:
                     self.kick_t[pid] = None
-                    s.set_input(p, {"r_hip_pitch": 0.0, "r_knee": 0.0, "r_ankle_pitch": 0.0})
+                    s.aim[p].pop(("foot", k), None)
                 else:
+                    kicking_now = True
                     u = t / KICK_TIME
                     lift = np.sin(np.pi * u)
                     extend = np.clip((u - 0.2) / 0.25, 0, 1)
                     s.kicking[p] = 0.2 < u < 0.8
                     s.move[p] = 0.0
-                    s.set_input(p, {"r_hip_pitch": 1.3 * lift, "r_knee": 1.3 * lift * (1 - 0.85 * extend),
-                                    "r_ankle_pitch": 0.3 * lift})
+                    s.set_input(p, {f"{k}_hip_pitch": 1.3 * lift, f"{k}_hip_roll": self.kick_roll[pid] * lift,
+                                    f"{k}_knee": 1.3 * lift * (1 - 0.85 * extend), f"{k}_ankle_pitch": 0.3 * lift})
+            # しゃがみ（キックしていない脚）。両脚を同じだけ曲げ、少し前へかがむ
+            c = self.crouch[pid]
+            legs = {}
+            for k in ("l", "r"):
+                if kicking_now and k == self.kick_side[pid]:
+                    continue
+                legs.update({f"{k}_hip_pitch": CROUCH_POSE["hip_pitch"] * c, f"{k}_hip_roll": 0.0,
+                             f"{k}_knee": CROUCH_POSE["knee"] * c, f"{k}_ankle_pitch": CROUCH_POSE["ankle_pitch"] * c})
+            s.set_input(p, legs)
 
     def _part_of(self, pid: int, geom: int) -> str:
         """当たった部位の名前。出来事（hit）には mock/robot_parts.json にある 11 部位の名前だけを使う。

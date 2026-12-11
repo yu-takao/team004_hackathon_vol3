@@ -58,8 +58,9 @@ PUNCH_IMPULSE = 30.0   # N·秒。腕の倍率 1.0、こぶしの速さ 3 m/秒�
 PUNCH_TIME = 0.05      # 秒。この時間をかけて押す
 PUNCH_COOLDOWN = 0.3   # 秒。同じこぶしが続けて当たったとみなさない時間
 BLOCK_FACTOR = 0.3     # 腕やこぶしで受けられたときは、この割合に弱まる
-GUARD_PITCH = 0.7      # rad。受けの構え＝肩をこれより前へ上げ、
-GUARD_ELBOW = 0.9      # rad。肘をこれより曲げた腕（顔や胸の前に腕を立てる）
+GUARD_HAND = -0.25     # 受けの構え＝手首が、肩から「上腕の長さ × 0.25」下より高く、
+GUARD_ELBOW = 0.9      # rad。肘をこれより曲げた腕（顔や胸の前に腕を立てる。カメラで脇を締めた構えも入る）
+COAST_SPEED = 0.25     # m/秒。足を止めても体がこれより速く動いていたら、滑りながら止める（急に止まって前へ倒れないように）
 # ダメージ: まともに受けたパンチ1発ごとに、倒れにくくする補助が弱まる（時間がたつと戻る）
 DAMAGE_PER_HIT = 1.0
 DAMAGE_EFFECT = 0.15   # ダメージ 1 あたり、補助を 15% 弱める
@@ -200,6 +201,9 @@ class Sumo:
         self.move = [0.0] * self.n
         self.side = [0.0] * self.n               # 横へよける（-1 右 〜 1 左）
         self.kicking = [False] * self.n          # キック中は足も打撃になる
+        # 手（足）の向き（rad、攻める側から見て左が正）。("fist" か "foot", "l" か "r") → 向き。無ければ、こぶしの動く向きで押す
+        self.aim: list[dict] = [{} for _ in range(self.n)]
+        self.crouch = [0.0] * self.n             # しゃがみの深さ 0〜1（しゃがんだ頭の低さを「動けない」とみなさないため）
         self.arm_power = [{"r": 1.0, "l": 1.0} for _ in range(self.n)]   # 打撃の衝撃の倍率（筋肉量）
         self.leg_power = [1.0] * self.n
         self._fallen_at = [None] * self.n
@@ -296,6 +300,10 @@ class Sumo:
             # 吹き飛んでいる間はすり足をしない（自分で相手へ寄る力が、飛ぶのを空中で止めてしまうため）
             dashing = d.time < self.brake_until[p] and not self.fallen[p] and not staggering
             moving = ((abs(self.move[p]) > 0.05 or abs(self.side[p]) > 0.05) and not self.fallen[p] and not staggering) or dashing
+            # 相手を追っていて急に足を止めたとき（相手が倒れたなど）は、すり足のまま滑って止まる
+            v_root = d.qvel[self.root_dof[p]:self.root_dof[p] + 2]
+            if not moving and not self.fallen[p] and not staggering and np.hypot(*v_root) > COAST_SPEED:
+                moving = True
             m.geom_friction[self.feet[p], 0] = MOVE_FRICTION if moving else FOOT_FRICTION
             if self.fallen[p]:
                 self._get_up(p)
@@ -451,7 +459,8 @@ class Sumo:
         for side in sides:
             pitch = self.target[self.act[p][f"{side}_shoulder_pitch"]]
             elbow = self.target[self.act[p][f"{side}_elbow"]]
-            if pitch > GUARD_PITCH and elbow > GUARD_ELBOW:
+            hand = -np.cos(pitch) - 0.9 * np.cos(pitch + elbow)   # 肩から見た手首の高さ（上腕の長さを 1、前腕を 0.9 とする）
+            if hand > GUARD_HAND and elbow > GUARD_ELBOW:
                 return True
         return False
 
@@ -502,12 +511,19 @@ class Sumo:
                 body = m.geom_bodyid[other]
                 part = m.body(body).name[len(f"p{defender}_"):]
                 blocked = (part.endswith(ARM_BODIES) or other in self.fists) and self.guarding(defender, part, other)
-                # 押す向き: こぶしの動く向きと「攻める側から見た前」を半分ずつ（横へそれすぎないように）
-                fist_dir = np.array([vel[3], vel[4], 0.0])
-                n = np.linalg.norm(fist_dir)
-                fist_dir = fist_dir / n if n > 1e-6 else np.zeros(3)
-                direction = fist_dir + np.array([*self._ahead(attacker), 0.0])
-                direction /= max(np.linalg.norm(direction), 1e-6)
+                aim = self.aim[attacker].get((kind, side))
+                if aim is not None:
+                    # 押す向き: 相手の方を、人の手（足）の向きだけ回した向き（左へ打てば、相手は左へ飛ぶ）
+                    ahead = self._ahead(attacker)
+                    ca, sa = np.cos(aim), np.sin(aim)
+                    direction = np.array([ahead[0] * ca - ahead[1] * sa, ahead[0] * sa + ahead[1] * ca, 0.0])
+                else:
+                    # 押す向き: こぶしの動く向きと「攻める側から見た前」を半分ずつ（横へそれすぎないように）
+                    fist_dir = np.array([vel[3], vel[4], 0.0])
+                    n = np.linalg.norm(fist_dir)
+                    fist_dir = fist_dir / n if n > 1e-6 else np.zeros(3)
+                    direction = fist_dir + np.array([*self._ahead(attacker), 0.0])
+                    direction /= max(np.linalg.norm(direction), 1e-6)
                 muscle = self.arm_power[attacker][side] if kind == "fist" else KICK_FACTOR * self.leg_power[attacker]
                 power = muscle * float(np.clip(speed / 3.0, 0.3, 1.5))
                 impulse = PUNCH_IMPULSE * min(power, LAUNCH_MAX) * (BLOCK_FACTOR if blocked else 1.0)
@@ -541,7 +557,7 @@ class Sumo:
                 self._fallen_at[p] = None
                 self._steady_until[p] = d.time + STEADY_TIME
             # 倒れてはいないが、傾いたまま（何かにもたれる・片ひざをつく）動けなくなったら、倒れたとみなして起こす
-            tilted = up[2] < np.cos(np.radians(25)) or d.geom_xpos[self.head[p]][2] < 1.3
+            tilted = up[2] < np.cos(np.radians(25)) or d.geom_xpos[self.head[p]][2] < 1.3 - 0.5 * self.crouch[p]
             if self.fallen[p] or not tilted or d.time < self._stagger_until[p]:
                 self._tilted_at[p] = None
             elif self._tilted_at[p] is None:

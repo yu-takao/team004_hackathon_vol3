@@ -156,7 +156,8 @@ check("まともに当たると吹き飛び、起き上がる", clean[0] > 1.0 a
 def tap_punch(gap: float) -> tuple[float | None, float]:
     """2P を gap m 後ろへずらし、1P がキーを 1/30 秒だけ押す。当たるまでの秒数と、そのときの腰と腰の距離（初め）。"""
     a = Arena()
-    for _ in range(60):
+    for _ in range(60):   # キーボードは、押していない間も下ろした腕を 30 回/秒で送り続ける
+        a.apply_input(1, pose(1, right=0.0))
         a.step(1 / 30)
     s = a.sim
     q = s.model.jnt_qposadr[s.model.body_jntadr[s.pelvis[1]]]
@@ -175,6 +176,120 @@ def tap_punch(gap: float) -> tuple[float | None, float]:
 taps = [tap_punch(g) for g in (0.0, 1.5)]
 check("キーを一瞬押しただけでパンチが出て当たる（離れていれば踏み込む）", all(t is not None and t < 0.6 for t, _ in taps),
       "、".join(f"間合い {d0:.2f} m で {t if t is None else round(t, 2)} 秒後に当たった" for t, d0 in taps))
+
+# 6b2. カメラ（MediaPipe）の角度は揺れる。構えたままではパンチが出ず、素早く突き出すと毎回出る。追って止まっても倒れない
+def cam_punches(seq, secs: float, noise: float = 0.08) -> tuple[int, bool]:
+    """右腕の角度 seq(t) -> (shoulder_pitch, elbow) に揺れを足して 60 回/秒で送る。始まったパンチの数と、1P が倒れたか。"""
+    rng = np.random.default_rng(0)
+    a = Arena()
+    for _ in range(30):
+        a.step(1 / 30)
+    started, prev, fell = 0, None, False
+    for k in range(int(secs * 60)):
+        pr, er = seq(k / 60)
+        a.apply_input(1, {"type": "pose", "player": 1,
+                          "arm_l": {"shoulder_pitch": 0.5 + rng.normal(0, noise), "shoulder_roll": 0.0, "elbow": 2.2 + rng.normal(0, noise)},
+                          "arm_r": {"shoulder_pitch": pr + rng.normal(0, noise), "shoulder_roll": 0.0,
+                                    "elbow": max(0.0, er + rng.normal(0, noise))},
+                          "lean": float(rng.normal(0, 0.03))})
+        a.step(1 / 60)
+        cur = a.punch[1]["r"]
+        started += cur is not None and cur != prev
+        prev = cur
+        fell |= a.sim.fallen[0]
+    return started, fell
+
+
+def thrusts(every: float, out: float):
+    """脇を締めた構え（0.5, 2.2）から out 秒で突き出し、0.2 秒止めて戻す。every 秒ごと。"""
+    def seq(t: float) -> tuple[float, float]:
+        ph = t % every
+        u = ph / out if ph < out else 1.0 if ph < out + 0.2 else max(0.0, 1 - (ph - out - 0.2) / 0.2)
+        return 0.5 + 1.05 * u, 2.2 * (1 - u)
+    return seq
+
+
+cam_guard = cam_punches(lambda t: (0.5, 2.2), 3.0)
+cam_fast = cam_punches(thrusts(1.0, 0.15), 4.0)
+cam_slow = cam_punches(thrusts(1.5, 0.4), 4.5)
+check("カメラの揺れた角度でも、構えではパンチが出ず、突き出すと毎回出る（追って止まっても倒れない）",
+      cam_guard[0] == 0 and cam_fast[0] == 4 and cam_slow[0] == 3 and not (cam_guard[1] or cam_fast[1] or cam_slow[1]),
+      f"構えたまま 3 秒 {cam_guard[0]} 発、素早く 4 回突き出して {cam_fast[0]} 発、0.4 秒かけて 3 回突き出して {cam_slow[0]} 発、"
+      f"1P が倒れた {cam_guard[1] or cam_fast[1] or cam_slow[1]}")
+
+# 6b2. カメラの手足の向き：打つ向きへ相手が飛ぶ・脚を素早く上げたらその足で蹴る・両ひざを曲げたらしゃがむ
+CAM_GUARD = {"shoulder_pitch": 0.5, "shoulder_roll": 0.0, "elbow": 2.2}
+CAM_STAND = {"hip_pitch": 0.05, "hip_roll": 0.0, "knee": 0.1}
+
+
+def cam_body(script, secs: float, noise: float = 0.0) -> dict:
+    """script(t) -> (arm_l, arm_r, leg_l, leg_r) を 1P に 60 回/秒で送る。2P の飛んだ向き（1P から見て左が正）と、1P の様子。"""
+    rng = np.random.default_rng(5)
+    a = Arena()
+    for _ in range(40):
+        a.apply_input(1, {"type": "pose", "player": 1, "arm_l": CAM_GUARD, "arm_r": CAM_GUARD,
+                          "leg_l": CAM_STAND, "leg_r": CAM_STAND, "lean": 0.0})
+        a.step(1 / 30)
+    s = a.sim
+    p1, p2 = s.data.xpos[s.pelvis[0]][:2].copy(), s.data.xpos[s.pelvis[1]][:2].copy()
+    line = (p2 - p1) / np.linalg.norm(p2 - p1)
+    left = np.array([-line[1], line[0]])
+    hits, kicks, fell, head = [], [], False, 9.0
+    jit = lambda d: None if d is None else {k: v + float(rng.normal(0, noise)) for k, v in d.items()}
+    for k in range(int(secs * 60)):
+        al, ar, ll, lr = script(k / 60)
+        a.apply_input(1, {"type": "pose", "player": 1, "arm_l": jit(al), "arm_r": jit(ar), "leg_l": jit(ll),
+                          "leg_r": jit(lr), "lean": 0.0})
+        hits += [e for e in a.step(1 / 60) if e["kind"] == "hit" and e["attacker"] == 1]
+        if a.kick_t[1] is not None and (not kicks or kicks[-1][1] != a.kick_t[1]):
+            kicks.append((a.kick_side[1], a.kick_t[1]))
+        fell |= s.fallen[0]
+        head = min(head, float(s.data.geom_xpos[s.head[0]][2]))
+    d2 = s.data.xpos[s.pelvis[1]][:2] - p2
+    return {"hits": len(hits), "moved": float(np.linalg.norm(d2)), "angle": float(np.degrees(np.arctan2(d2 @ left, d2 @ line))),
+            "kicks": [k for k, _ in kicks], "fell": fell, "head": head, "end_head": float(s.data.geom_xpos[s.head[0]][2])}
+
+
+def cam_thrust(roll: float):
+    def arm_r(t):
+        ph = t - 0.5
+        u = 0 if ph < 0 else ph / 0.15 if ph < 0.15 else 1 if ph < 0.4 else max(0.0, 1 - (ph - 0.4) / 0.2)
+        return {"shoulder_pitch": 0.5 + 1.0 * u, "shoulder_roll": roll * u, "elbow": 2.2 * (1 - u)}
+    return lambda t: (CAM_GUARD, arm_r(t), CAM_STAND, CAM_STAND)
+
+
+def cam_leg(side: str, pitch: float, roll: float = 0.0):
+    def leg(t):
+        ph = t - 0.5
+        u = 0 if ph < 0 else ph / 0.2 if ph < 0.2 else 1 if ph < 0.5 else max(0.0, 1 - (ph - 0.5) / 0.3)
+        return {"hip_pitch": 0.05 + pitch * u, "hip_roll": roll * u, "knee": 0.1 + 1.0 * u}
+    return lambda t: (CAM_GUARD, CAM_GUARD, leg(t) if side == "l" else CAM_STAND, leg(t) if side == "r" else CAM_STAND)
+
+
+def cam_squat(t):
+    u = min(1.0, max(0.0, (t - 0.5) / 0.5)) if t < 3.0 else max(0.0, 1 - (t - 3.0) / 0.5)
+    leg = {"hip_pitch": 0.05 + 1.2 * u, "hip_roll": 0.0, "knee": 0.1 + 1.6 * u}
+    return CAM_GUARD, CAM_GUARD, leg, leg
+
+
+aim_mid, aim_left, aim_right = (cam_body(cam_thrust(r), 2.5) for r in (0.0, -0.7, 0.7))
+check("手の向きへ打つと、相手はその向きへ飛ぶ（右腕を内へ向けると左、外へ向けると右）",
+      all(r["hits"] for r in (aim_mid, aim_left, aim_right)) and abs(aim_mid["angle"]) < 15
+      and aim_left["angle"] > 20 and aim_right["angle"] < -20,
+      f"まっすぐ {aim_mid['angle']:+.0f}°（{aim_mid['moved']:.1f} m）、左へ {aim_left['angle']:+.0f}°（{aim_left['moved']:.1f} m）、"
+      f"右へ {aim_right['angle']:+.0f}°（{aim_right['moved']:.1f} m）")
+kick_r, kick_l, kick_side = cam_body(cam_leg("r", 1.3), 2.5), cam_body(cam_leg("l", 1.3), 2.5), cam_body(cam_leg("r", 0.4, 0.9), 2.5)
+stand_noisy = cam_body(lambda t: (CAM_GUARD, CAM_GUARD, CAM_STAND, CAM_STAND), 3.0, noise=0.08)
+squat = cam_body(cam_squat, 4.5)
+check("脚を素早く上げるとその足で蹴る（横へ上げると横へ飛ぶ）。立っているだけ・しゃがむだけでは蹴らない",
+      kick_r["kicks"] == ["r"] and kick_l["kicks"] == ["l"] and kick_r["hits"] and kick_l["hits"]
+      and kick_side["kicks"] == ["r"] and kick_side["angle"] < -30 and not stand_noisy["kicks"] and not squat["kicks"]
+      and not any(r["fell"] for r in (kick_r, kick_l, kick_side, stand_noisy)),
+      f"右 {kick_r['kicks']}（{kick_r['moved']:.1f} m）、左 {kick_l['kicks']}（{kick_l['moved']:.1f} m）、"
+      f"右足を横へ {kick_side['kicks']} {kick_side['angle']:+.0f}°、揺れる脚で立つ {stand_noisy['kicks']}、しゃがむ {squat['kicks']}")
+check("両ひざを曲げるとしゃがみ（倒れない）、伸ばすと立つ",
+      squat["head"] < 1.15 and not squat["fell"] and squat["end_head"] > 1.55,
+      f"頭の高さ 1.62 → いちばん低くて {squat['head']:.2f} m、立ち直って {squat['end_head']:.2f} m、倒れた {squat['fell']}")
 
 # 6c. 土俵から落ちても、少したつと土俵の上へ戻る
 a = Arena()

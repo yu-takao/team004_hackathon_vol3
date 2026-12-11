@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 
 SIDES = 8
-SAND_APOTHEM = 6.00        # 砂の面の、真ん中から辺までの距離（差し渡し 12 m。ロボットが吹き飛んでも収まる広さ）
+SAND_APOTHEM = 9.00        # 砂の面の、真ん中から辺までの距離（差し渡し 18 m。吹き飛んでも収まり、走り回れる広さ）
 RIM_WIDTH = 0.30           # 縁（赤と緑のブロック）の幅
 RIM_HEIGHT = 0.06          # 縁が砂の面から出ている高さ（足が引っかかる俵の代わり）
 SLAB_DEPTH = 0.30          # 台の厚さ。この下は岩の柱
