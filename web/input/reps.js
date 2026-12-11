@@ -15,15 +15,17 @@ const L = { sh: 11, el: 13, wr: 15, hip: 23, kn: 25, an: 27 };
 const R = { sh: 12, el: 14, wr: 16, hip: 24, kn: 26, an: 28 };
 
 export const EXERCISES = {
-  // 値：ひじの角度（度）。伸ばして 160〜180。ひじが 90° になるまで下ろし、155° まで押し上げて1回。横から撮ると片腕が隠れるので、よく見える方の腕を使う
-  pushup: { label: "腕立て伏せ", keys: ["pushup"], posture: "flat", on: 90, off: 155, dir: -1, minGap: 0.5, range: [50, 185] },
+  // 値：ひじの角度（度）。伸ばして 160〜180。ひじが 125° まで曲がり、145° まで伸びたら1回。横から撮ると片腕が隠れるので、よく見える方の腕を使う
+  // 反応を優先して浅くても数える（12/11 髙尾さん「深くなくてもこの際いいので反応を優先して」。前は 90° まで下ろして 155° まで伸ばす）
+  pushup: { label: "腕立て伏せ", keys: ["pushup"], posture: "flat", on: 125, off: 145, dir: -1, minGap: 0.35, miss: 0.8, range: [50, 185] },
   // 値：ひざの角度（度、見える脚の平均）。立って 170 前後。太ももが床と平行（ひざ 100° 前後）までしゃがみ、160° まで立って1回
   squat: { label: "スクワット", keys: ["squat"], posture: "upright", on: 100, off: 160, dir: -1, minGap: 0.5, range: [60, 185] },
 };
 
 // 体の向き：胴（腰の中心→肩の中心）の、縦からの傾き（度）。UPRIGHT より小さければ立っている、FLAT より大きければ寝ている。
 // あいだは前の判定のまま（しゃがむと前かがみになるので、余裕を持たせる）
-export const POSTURE = { UPRIGHT: 40, FLAT: 60 };
+// 寝ている判定は甘めにする（腕立て伏せの反応を優先。12/11 髙尾さん）。肩や腰が見えず傾きが出ないまま STALE 秒たったら、向きは「分からない」に戻す
+export const POSTURE = { UPRIGHT: 40, FLAT: 50, STALE: 0.7 };
 // 「浅い」とみなす深さ：off から on までのうち、この割合より深く曲げたのに on に届かなかったとき
 export const MISS = 0.4;
 
@@ -82,7 +84,7 @@ class Hysteresis {
       this.active = false;
       this.peak = 0;
       if (deep && t - this.last >= c.minGap) { this.last = t; return true; }
-      if (!deep && peak >= MISS) this.missed = true;
+      if (!deep && peak >= (c.miss ?? MISS)) this.missed = true;
     }
     return false;
   }
@@ -104,7 +106,9 @@ export class RepCounter {
   update(t, w, lm) {
     this.values = features(w, lm);
     const tl = this.values.tilt;
+    if (tl == null && this.posture && t - (this.tiltAt ?? t) > POSTURE.STALE) { this.posture = null; this.tilt = null; }
     if (tl != null) {
+      this.tiltAt = t;
       this.tilt = this.tilt == null ? tl : this.tilt + (tl - this.tilt) * 0.3;
       if (this.tilt < POSTURE.UPRIGHT) this.posture = "upright";
       else if (this.tilt > POSTURE.FLAT) this.posture = "flat";
@@ -115,7 +119,7 @@ export class RepCounter {
       let hit = false, missed = false;
       for (const key of cfg.keys) {
         const h = this.hs[key];
-        if (cfg.posture && cfg.posture !== this.posture) { h.observe(this.values[key]); h.active = false; h.peak = 0; continue; }
+        if (cfg.posture && !this.allowed(cfg.posture)) { h.observe(this.values[key]); h.active = false; h.peak = 0; continue; }
         hit = h.update(t, this.values[key]) || hit;
         if (h.missed) missed = true;
       }
@@ -123,6 +127,10 @@ export class RepCounter {
       else if (missed) { this.missCounts[name]++; this.misses.push(name); }
     }
     return done;
+  }
+  // その種目を数えてよい体の向きか。腕立て伏せ（flat）は、はっきり立っているとき以外は数える（寝ている向きが読めないことが多いため）
+  allowed(posture) {
+    return posture === this.posture || (posture === "flat" && this.posture !== "upright");
   }
   // 今している種目（体の向きから）。分からなければ null
   current() {
@@ -144,7 +152,7 @@ export class RepCounter {
         progress = Math.max(progress, Math.min(1, Math.max(0, p)));
         armed = armed || h.active;
       }
-      out[name] = { progress, armed, seen, active: cfg.posture === this.posture };
+      out[name] = { progress, armed, seen, active: this.allowed(cfg.posture) && (cfg.posture === this.posture || this.posture == null) };
     }
     return out;
   }
