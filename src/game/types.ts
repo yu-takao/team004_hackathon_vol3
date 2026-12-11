@@ -5,7 +5,7 @@ import robotParts from "../../mock/robot_parts.json";
 
 export type PlayerId = 1 | 2;
 export type Group = "arm_l" | "arm_r" | "leg_l" | "leg_r"; // 腰・胴・頭は筋肉量を持たない（group が null）
-export type Exercise = "jab" | "squat";
+export type Exercise = "pushup" | "squat"; // 腕立て伏せ → 腕、スクワット → 脚（12/11 髙尾さん）
 export type Phase = "lobby" | "training" | "fight" | "round_end" | "result";
 
 export interface PartSpec {

@@ -6,8 +6,8 @@ import { RepCounter } from "./reps.js";
 const COOL = 0.8; // 技を続けて出せるまでの秒数
 
 const KEYS = {
-  1: { punchL: "a", punchR: "s", kick: "d", dodgeL: "q", dodgeR: "e", jab: "1", squat: "2" },
-  2: { punchL: "j", punchR: "k", kick: "l", dodgeL: "u", dodgeR: "o", jab: "8", squat: "9" },
+  1: { punchL: "a", punchR: "s", kick: "d", dodgeL: "q", dodgeR: "e", pushup: "1", squat: "2" },
+  2: { punchL: "j", punchR: "k", kick: "l", dodgeL: "u", dodgeR: "o", pushup: "8", squat: "9" },
 };
 
 export function startInput(send, ui) {
@@ -35,7 +35,7 @@ function startKeyboard(send) {
       if (k === m.kick) send({ type: "action", player: pid, action: "kick" });
       if (k === m.dodgeL) send({ type: "action", player: pid, action: "dodge_l" });
       if (k === m.dodgeR) send({ type: "action", player: pid, action: "dodge_r" });
-      for (const ex of ["jab", "squat"]) if (k === m[ex]) send({ type: "rep", player: pid, exercise: ex, count: 1 });
+      for (const ex of ["pushup", "squat"]) if (k === m[ex]) send({ type: "rep", player: pid, exercise: ex, count: 1 });
     }
   });
   addEventListener("keyup", (e) => down.delete(e.key.toLowerCase()));

@@ -4,7 +4,7 @@
 //   const view = createTrainingView(el, { player: 1 });
 //   view.setVideo(video);                 // カメラの映像（鏡写しで背景に出す）。録画の再生なら null
 //   view.pose(person, counter);           // カメラの1コマごと。person は pose.js の personOf、counter は reps.js の RepCounter
-//   view.rep("jab");                      // 1回数えたとき（演出）
+//   view.rep("pushup");                   // 1回数えたとき（演出）
 //   view.state({ phase, time_left, duration, round, counts, muscle });  // サーバーの1コマから（1秒に30回でよい）
 //   view.message("スタート！");           // 真ん中に大きく出す
 import { EXERCISES } from "./reps.js";
@@ -12,15 +12,15 @@ import { BONES } from "./pose.js";
 
 const MUSCLE_MAX = 2.0; // server/rules.py の MUSCLE_MAX
 const INFO = {
-  jab: { part: "腕", groups: ["arm_l", "arm_r"], idle: "ジャブを打とう", near: "もっと伸ばして！", back: "引いて！", hidden: "腕が映っていない" },
-  squat: { part: "脚", groups: ["leg_l", "leg_r"], idle: "しゃがもう", near: "もう少し深く！", back: "立って！", hidden: "足まで映るように下がって" },
+  pushup: { part: "腕", groups: ["arm_l", "arm_r"], idle: "体を下ろそう", near: "もう少し下へ！", back: "押し上げて！", hidden: "腕が映っていない", other: "床に手をつくと腕立て伏せ" },
+  squat: { part: "脚", groups: ["leg_l", "leg_r"], idle: "しゃがもう", near: "もう少し深く！", back: "立って！", hidden: "足まで映るように下がって", other: "立つとスクワット" },
 };
 // 骨格の線のうち、種目で光らせるところ
 const LIMBS = {
-  jab: [[11, 13], [13, 15], [12, 14], [14, 16]],
+  pushup: [[11, 13], [13, 15], [12, 14], [14, 16]],
   squat: [[23, 25], [25, 27], [24, 26], [26, 28]],
 };
-const COLOR = { jab: "#ffb02e", squat: "#3fd0ff" };
+const COLOR = { pushup: "#ffb02e", squat: "#3fd0ff" };
 
 export function createTrainingView(el, { player = 1 } = {}) {
   const names = Object.keys(EXERCISES).filter((n) => INFO[n]);
@@ -29,7 +29,7 @@ export function createTrainingView(el, { player = 1 } = {}) {
     <div class="trn-bg"><canvas class="trn-sk"></canvas></div>
     <div class="trn-top">
       <span class="trn-p p${player}">${player}P</span>
-      <div class="trn-title">筋トレタイム<small class="trn-round"></small></div>
+      <div class="trn-title">筋トレタイム<small class="trn-round"></small><div class="trn-now"></div></div>
       <div class="trn-timer"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="bg"/><circle cx="50" cy="50" r="44" class="fg"/></svg><b>--</b></div>
     </div>
     <div class="trn-muscle">
@@ -53,6 +53,7 @@ export function createTrainingView(el, { player = 1 } = {}) {
   const glow = {}; // 種目 → 光らせ終わる時刻
   let video = null;
 
+  let curName = null;
   function drawSkeleton(person) {
     const w = video?.videoWidth || 1280, h = video?.videoHeight || 720;
     if (sk.width !== w) sk.width = w;
@@ -69,6 +70,7 @@ export function createTrainingView(el, { player = 1 } = {}) {
     for (const [a, b] of BONES) seg(a, b, "rgba(255,255,255,.55)", 5, 0);
     for (const n of names) {
       const on = (glow[n] ?? 0) > now;
+      if (curName && curName !== n && !on) continue; // 今の種目の手足だけ色を付ける
       for (const [a, b] of LIMBS[n]) seg(a, b, COLOR[n], on ? 16 : 8, on ? 30 : 8);
     }
     g.shadowBlur = 0;
@@ -86,14 +88,21 @@ export function createTrainingView(el, { player = 1 } = {}) {
       el.classList.toggle("no-video", !v);
     },
     pose(person, counter) {
+      curName = counter.current();
       drawSkeleton(person);
+      el.querySelector(".trn-now").textContent = !person ? "" : curName ? `いま：${EXERCISES[curName].label}` : "立つか、床に手をつこう";
       const st = counter.status();
       for (const n of names) {
         const s = st[n], c = card(n), info = INFO[n];
         c.querySelector(".trn-meter i").style.width = `${Math.round((s.armed ? 1 : s.progress) * 100)}%`;
-        c.classList.toggle("armed", s.armed);
-        c.querySelector(".trn-hint").textContent = !person || !s.seen ? info.hidden : s.armed ? info.back : s.progress > 0.5 ? info.near : info.idle;
-        c.classList.toggle("hidden", !person || !s.seen);
+        const cur = counter.posture != null;
+        c.classList.toggle("armed", s.active && s.armed);
+        c.classList.toggle("now", s.active);
+        c.classList.toggle("rest", cur && !s.active);
+        c.querySelector(".trn-hint").textContent = !person ? "カメラの前に立とう" : cur && !s.active ? info.other
+          : !s.seen ? info.hidden : s.armed ? info.back : s.progress > 0.5 ? info.near : info.idle;
+        c.classList.toggle("hidden", !!person && s.active && !s.seen);
+        if (!s.active) c.querySelector(".trn-meter i").style.width = "0%";
       }
     },
     rep(name) {

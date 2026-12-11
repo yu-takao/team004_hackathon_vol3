@@ -29,30 +29,34 @@
 .trn-m { position: relative; display: grid; grid-template-columns: 2.2em 1fr 2.8em; align-items: center; gap: .6em; font-size: 3cqh; margin: 1.6cqh 0; }
 .trn-m i { height: 2cqh; background: #fff2; border-radius: 1cqh; overflow: hidden; }
 .trn-m em { display: block; height: 100%; width: 50%; border-radius: inherit; transition: width .3s; }
-.trn-m[data-e="jab"] em { background: #ffb02e; }
+.trn-m[data-e="pushup"] em { background: #ffb02e; }
 .trn-m[data-e="squat"] em { background: #3fd0ff; }
 .trn-m b { text-align: right; font-variant-numeric: tabular-nums; }
 .trn-m.pop b { animation: trn-pop .45s; }
 
-/* 左：種目のカード（縦に並べる） */
-.trn-cards { position: absolute; left: 2.5cqw; top: 21cqh; bottom: 4cqh; width: 27cqw; display: flex; flex-direction: column; gap: 2.4cqh; }
-.trn-card { position: relative; flex: 1; padding: 2.2cqh 1.8cqw; border-radius: 1.6cqh; background: #000b; backdrop-filter: blur(4px);
+/* 左上：種目のカード（縦に並べる。下は腕立て伏せの体が横に映るので空けておく） */
+.trn-cards { position: absolute; left: 2.5cqw; top: 21cqh; height: 44cqh; width: 27cqw; display: flex; flex-direction: column; gap: 2.4cqh; }
+.trn-card { position: relative; flex: 1; padding: 1.8cqh 1.8cqw; border-radius: 1.6cqh; background: #000b; backdrop-filter: blur(4px);
   border: .35cqh solid color-mix(in srgb, var(--c) 45%, transparent); transition: border-color .15s, opacity .2s;
   display: flex; flex-direction: column; }
 .trn-name { font-size: 4cqh; font-weight: 800; color: var(--c); }
 .trn-name small { display: block; font-size: .55em; font-weight: 600; color: #ddd; margin-top: .2em; }
 .trn-count { position: absolute; right: 1.8cqw; top: 1.6cqh; }
-.trn-count b { font-size: 12cqh; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.trn-count b { font-size: 10cqh; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
 .trn-count span { font-size: 3cqh; margin-left: .2em; opacity: .8; }
 .trn-meter { margin-top: auto; height: 2.4cqh; background: #fff2; border-radius: 2cqh; overflow: hidden; }
 .trn-meter i { display: block; height: 100%; width: 0; background: var(--c); border-radius: inherit; transition: width .08s; }
 .trn-hint { margin-top: 1.2cqh; font-size: 3.2cqh; font-weight: 700; min-height: 1.3em; }
 .trn-card.armed { border-color: var(--c); }
+.trn-card.now { border-color: var(--c); box-shadow: 0 0 2.4cqh color-mix(in srgb, var(--c) 45%, transparent); }
+.trn-card.rest { opacity: .45; }
+.trn-card.rest .trn-hint { font-size: 2.6cqh; font-weight: 600; }
+.trn-now { font-size: .55em; font-weight: 700; margin-top: .3em; color: #e6e400; min-height: 1.3em; }
 .trn-card.armed .trn-meter i { background: #fff; }
 .trn-card.hidden { opacity: .55; }
 .trn-card.hidden .trn-hint { color: #ffb3b3; }
 .trn-card.pop { animation: trn-pop .45s; }
-.trn-plus { position: absolute; right: 2cqw; top: 15.5cqh; font-size: 6cqh; font-weight: 900; color: var(--c); opacity: 0; pointer-events: none; text-shadow: 0 0 .3em #000; }
+.trn-plus { position: absolute; right: 2cqw; top: 12cqh; font-size: 6cqh; font-weight: 900; color: var(--c); opacity: 0; pointer-events: none; text-shadow: 0 0 .3em #000; }
 .trn-card.pop .trn-plus { animation: trn-up .7s ease-out; }
 
 /* 真ん中の大きな文字 */

@@ -15,7 +15,7 @@
   },
   "groups": ["arm_l", "arm_r", "leg_l", "leg_r"],
   "exercises": {
-    "jab": ["arm_l", "arm_r"],
+    "pushup": ["arm_l", "arm_r"],
     "squat": ["leg_l", "leg_r"]
   }
 }

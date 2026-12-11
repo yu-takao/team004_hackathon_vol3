@@ -14,7 +14,7 @@ let history = []; // [{t, values}]
 
 // ---- 右の欄 ----
 $("#panels").innerHTML = `
-  <div class="player p1"><h2>1P</h2>
+  <div class="player p1"><h2>1P <small id="posture"></small></h2>
     ${Object.entries(EXERCISES).map(([name, c]) => `
       <div class="ex"><span>${c.label}<br><small class="v" data-e="${name}">-</small></span>
         <b data-c="${name}">0</b><canvas data-g="${name}"></canvas></div>`).join("")}
@@ -83,6 +83,8 @@ function process(t, p, w, h) {
     history.push({ t, values: { ...counter.values } });
     while (history.length && history[0].t < t - SPAN) history.shift();
   }
+  const pn = { upright: "立っている → スクワット", flat: "寝ている → 腕立て伏せ" }[counter.posture] ?? "体の向きが分からない";
+  $("#posture").textContent = `${pn}（胴の傾き ${counter.tilt == null ? "-" : Math.round(counter.tilt)}°）`;
   for (const name of Object.keys(EXERCISES)) {
     document.querySelector(`b[data-c="${name}"]`).textContent = counter.counts[name];
     const vals = history.length ? history[history.length - 1].values : {};

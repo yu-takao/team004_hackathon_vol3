@@ -45,8 +45,8 @@ function setPhase(p) {
 }
 
 // ---- サーバーなしのとき：この画面で60秒を回す ----
-const local = { t: 0, counts: { jab: 0, squat: 0 }, muscle: { arm_l: 1, arm_r: 1, leg_l: 1, leg_r: 1 } };
-const GROUPS = { jab: ["arm_l", "arm_r"], squat: ["leg_l", "leg_r"] };
+const local = { t: 0, counts: { pushup: 0, squat: 0 }, muscle: { arm_l: 1, arm_r: 1, leg_l: 1, leg_r: 1 } };
+const GROUPS = { pushup: ["arm_l", "arm_r"], squat: ["leg_l", "leg_r"] };
 setInterval(() => {
   if (online) return;
   if (phase === "training") {
@@ -58,7 +58,7 @@ setInterval(() => {
 
 function start() {
   if (online) return send({ type: "start" });
-  Object.assign(local, { t: 60, counts: { jab: 0, squat: 0 }, muscle: { arm_l: 1, arm_r: 1, leg_l: 1, leg_r: 1 } });
+  Object.assign(local, { t: 60, counts: { pushup: 0, squat: 0 }, muscle: { arm_l: 1, arm_r: 1, leg_l: 1, leg_r: 1 } });
   lastPhase = null;
   setPhase("training");
 }
