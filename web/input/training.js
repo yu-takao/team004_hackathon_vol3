@@ -5,6 +5,7 @@
 //   view.setVideo(video);                 // カメラの映像（鏡写しで背景に出す）。録画の再生なら null
 //   view.pose(person, counter);           // カメラの1コマごと。person は pose.js の personOf、counter は reps.js の RepCounter
 //   view.rep("pushup");                   // 1回数えたとき（演出）
+//   view.miss("pushup");                  // 浅くてノーカウントのとき（演出）
 //   view.state({ phase, time_left, duration, round, counts, muscle });  // サーバーの1コマから（1秒に30回でよい）
 //   view.message("スタート！");           // 真ん中に大きく出す
 import { EXERCISES } from "./reps.js";
@@ -44,6 +45,7 @@ export function createTrainingView(el, { player = 1 } = {}) {
           <div class="trn-meter"><i></i></div>
           <div class="trn-hint"></div>
           <div class="trn-plus">+1</div>
+          <div class="trn-miss">浅い！ノーカウント</div>
         </div>`).join("")}
     </div>
     <div class="trn-msg"></div>`;
@@ -110,6 +112,13 @@ export function createTrainingView(el, { player = 1 } = {}) {
       glow[name] = performance.now() + 450;
       const c = card(name);
       for (const k of [c, ...el.querySelectorAll(`.trn-m[data-e="${name}"]`)]) { k.classList.remove("pop"); void k.offsetWidth; k.classList.add("pop"); }
+    },
+    miss(name) {
+      if (!INFO[name]) return;
+      const c = card(name);
+      c.classList.remove("missed"); void c.offsetWidth; c.classList.add("missed");
+      clearTimeout(c._missTimer);
+      c._missTimer = setTimeout(() => c.classList.remove("missed"), 1100);
     },
     state({ phase = "training", time_left = 0, duration = 60, round = 0, counts = {}, muscle = {} } = {}) {
       el.classList.toggle("off", phase !== "training");

@@ -68,7 +68,9 @@ addEventListener("keydown", (e) => { if (e.key === "Enter") start(); });
 // ---- 1コマごと（カメラでも録画でも同じ） ----
 function onPose(t, person) {
   if (person) {
-    for (const ex of counter.update(t, person.w, person.lm)) {
+    const done = counter.update(t, person.w, person.lm);
+    if (phase === "training") counter.misses.forEach((ex) => view.miss(ex));
+    for (const ex of done) {
       if (phase !== "training") continue; // 筋トレタイムの外では数えない（サーバーも数えない）
       view.rep(ex);
       send({ type: "rep", player, exercise: ex, count: 1 });

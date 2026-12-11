@@ -6,6 +6,8 @@
 //   体が寝ている（胴が横）      → 腕立て伏せ（pushup）。ひじを曲げて伸ばす
 // 今の種目でない方は数えない（スクワット中の腕の動き、腕立て中の脚の動きで数えすぎないように）。
 //
+// 深くまでやらないと数えない（12/11 髙尾さん）。on まで曲げてから off まで伸ばしきって1回。
+// 途中まで曲げて（MISS より深く）on に届かずに戻ったら「浅い」（misses に入れる。画面で「ノーカウント」と出す）。
 // 閾値は仮。試験台（/input/dev.html）で値のグラフを見て、ここを直す。
 
 // 骨格の点：肩 11/12、ひじ 13/14、手首 15/16、腰 23/24、ひざ 25/26、足首 27/28（左/右）
@@ -13,15 +15,17 @@ const L = { sh: 11, el: 13, wr: 15, hip: 23, kn: 25, an: 27 };
 const R = { sh: 12, el: 14, wr: 16, hip: 24, kn: 26, an: 28 };
 
 export const EXERCISES = {
-  // 値：ひじの角度（度）。伸ばして 160〜180、下ろして 70〜100。横から撮ると片腕が隠れるので、よく見える方の腕を使う
-  pushup: { label: "腕立て伏せ", keys: ["pushup"], posture: "flat", on: 105, off: 145, dir: -1, minGap: 0.5, range: [50, 185] },
-  // 値：ひざの角度（度、見える脚の平均）。立って 170 前後、しゃがんで 90〜110
-  squat: { label: "スクワット", keys: ["squat"], posture: "upright", on: 120, off: 155, dir: -1, minGap: 0.5, range: [60, 185] },
+  // 値：ひじの角度（度）。伸ばして 160〜180。ひじが 90° になるまで下ろし、155° まで押し上げて1回。横から撮ると片腕が隠れるので、よく見える方の腕を使う
+  pushup: { label: "腕立て伏せ", keys: ["pushup"], posture: "flat", on: 90, off: 155, dir: -1, minGap: 0.5, range: [50, 185] },
+  // 値：ひざの角度（度、見える脚の平均）。立って 170 前後。太ももが床と平行（ひざ 100° 前後）までしゃがみ、160° まで立って1回
+  squat: { label: "スクワット", keys: ["squat"], posture: "upright", on: 100, off: 160, dir: -1, minGap: 0.5, range: [60, 185] },
 };
 
 // 体の向き：胴（腰の中心→肩の中心）の、縦からの傾き（度）。UPRIGHT より小さければ立っている、FLAT より大きければ寝ている。
 // あいだは前の判定のまま（しゃがむと前かがみになるので、余裕を持たせる）
 export const POSTURE = { UPRIGHT: 40, FLAT: 60 };
+// 「浅い」とみなす深さ：off から on までのうち、この割合より深く曲げたのに on に届かなかったとき
+export const MISS = 0.4;
 
 const VIS = 0.5; // これより見えにくい点は使わない
 const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
@@ -58,21 +62,27 @@ export function features(w, lm) {
 
 // 1つの値の「行って戻る」を数える。行き：on を越える、戻り：off まで戻る。
 class Hysteresis {
-  constructor(cfg) { this.cfg = cfg; this.active = false; this.last = -Infinity; this.ema = null; }
+  constructor(cfg) { this.cfg = cfg; this.active = false; this.last = -Infinity; this.ema = null; this.peak = 0; this.missed = false; }
   observe(v) {
     if (v != null) this.ema = this.ema == null ? v : this.ema + (v - this.ema) * 0.5; // ぶれを少しならす
   }
+  // 1回数えたら true。浅かったときは false を返し、this.missed を true にする
   update(t, v) {
+    this.missed = false;
     if (v == null) return false;
     this.observe(v);
     const c = this.cfg;
     let x = c.abs ? Math.abs(this.ema) : this.ema;
     if (c.dir < 0) x = -x;
     const on = c.dir < 0 ? -c.on : c.on, off = c.dir < 0 ? -c.off : c.off;
+    this.peak = Math.max(this.peak, (x - off) / (on - off)); // 今の1回で、どこまで深く行ったか（0〜1、1 で on）
     if (!this.active && x >= on) { this.active = true; return false; }
-    if (this.active && x <= off) {
+    if (x <= off) {
+      const deep = this.active, peak = this.peak;
       this.active = false;
-      if (t - this.last >= c.minGap) { this.last = t; return true; }
+      this.peak = 0;
+      if (deep && t - this.last >= c.minGap) { this.last = t; return true; }
+      if (!deep && peak >= MISS) this.missed = true;
     }
     return false;
   }
@@ -83,6 +93,8 @@ export class RepCounter {
   constructor(exercises = EXERCISES) {
     this.ex = exercises;
     this.counts = Object.fromEntries(Object.keys(exercises).map((k) => [k, 0]));
+    this.missCounts = Object.fromEntries(Object.keys(exercises).map((k) => [k, 0])); // 浅くてノーカウントだった回数
+    this.misses = [];
     this.hs = {};
     for (const cfg of Object.values(exercises)) for (const key of cfg.keys) this.hs[key] = new Hysteresis(cfg);
     this.values = {};
@@ -98,14 +110,17 @@ export class RepCounter {
       else if (this.tilt > POSTURE.FLAT) this.posture = "flat";
     }
     const done = [];
+    this.misses = []; // この1コマで「浅い」と判定した種目
     for (const [name, cfg] of Object.entries(this.ex)) {
-      let hit = false;
+      let hit = false, missed = false;
       for (const key of cfg.keys) {
         const h = this.hs[key];
-        if (cfg.posture && cfg.posture !== this.posture) { h.observe(this.values[key]); h.active = false; continue; }
+        if (cfg.posture && cfg.posture !== this.posture) { h.observe(this.values[key]); h.active = false; h.peak = 0; continue; }
         hit = h.update(t, this.values[key]) || hit;
+        if (h.missed) missed = true;
       }
       if (hit) { this.counts[name]++; done.push(name); }
+      else if (missed) { this.missCounts[name]++; this.misses.push(name); }
     }
     return done;
   }
@@ -113,7 +128,7 @@ export class RepCounter {
   current() {
     return Object.keys(this.ex).find((n) => this.ex[n].posture === this.posture) ?? null;
   }
-  reset() { for (const k in this.counts) this.counts[k] = 0; }
+  reset() { for (const k in this.counts) this.counts[k] = this.missCounts[k] = 0; }
 
   // 画面の手応え用。種目ごとに { progress: 0〜1（戻りの位置で 0、行きの閾値で 1）, armed: 行ききって戻り待ちか, seen: 映っているか, active: 今の種目か }
   status() {

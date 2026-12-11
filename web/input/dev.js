@@ -86,7 +86,7 @@ function process(t, p, w, h) {
   const pn = { upright: "立っている → スクワット", flat: "寝ている → 腕立て伏せ" }[counter.posture] ?? "体の向きが分からない";
   $("#posture").textContent = `${pn}（胴の傾き ${counter.tilt == null ? "-" : Math.round(counter.tilt)}°）`;
   for (const name of Object.keys(EXERCISES)) {
-    document.querySelector(`b[data-c="${name}"]`).textContent = counter.counts[name];
+    document.querySelector(`b[data-c="${name}"]`).textContent = counter.counts[name] + (counter.missCounts[name] ? `（浅い ${counter.missCounts[name]}）` : "");
     const vals = history.length ? history[history.length - 1].values : {};
     document.querySelector(`.v[data-e="${name}"]`).textContent = p ? fmt(name, vals) : "映っていない";
     drawGraph(name);

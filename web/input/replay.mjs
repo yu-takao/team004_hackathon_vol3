@@ -27,5 +27,5 @@ for (const f of files) {
   }
   const dur = (rec.frames.at(-1)?.t ?? t0) - t0;
   console.log(`${f}（${rec.label}、${dur.toFixed(1)}秒、${rec.frames.length}コマ）`,
-    JSON.stringify(counter.counts));
+    JSON.stringify(counter.counts), "浅くてノーカウント", JSON.stringify(counter.missCounts));
 }
