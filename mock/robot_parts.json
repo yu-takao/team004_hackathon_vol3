@@ -1,9 +1,9 @@
 {
-  "_説明": "ロボットの部位の名前。3Dモデル（assets/robot/）の部品の名前と、MuJoCo の体（sim/）の body の名前を、これにそろえる。size は箱で描くときの半分の大きさ（m、x 前・y 左・z 上）。rest は立ったときの部位の中心の位置（ロボットの足元が原点、m）。mass は筋肉量 1.0 のときの重さ（kg）。",
+  "_説明": "ロボットの部位の名前。3Dモデル（assets/robot/）の部品の名前と、MuJoCo の体（sim/）の body の名前を、これにそろえる。size は箱で描くときの半分の大きさ（m、x 前・y 左・z 上）。rest は立ったときの部位の中心の位置（ロボットの足元が原点、m）。mass は筋肉量 1.0 のときの重さ（kg）。group が null の部位（腰・胴・頭）は筋肉量を持たない：重さは mass のまま、とれない。鍛えるのは腕と脚だけ。よけの速さは脚の筋肉量（leg_l・leg_r の平均）で決める。",
   "parts": {
-    "pelvis":      {"group": "torso", "size": [0.10, 0.14, 0.06], "rest": [0, 0, 0.62], "mass": 6},
-    "torso":       {"group": "torso", "size": [0.10, 0.16, 0.16], "rest": [0, 0, 0.86], "mass": 12},
-    "head":        {"group": "torso", "size": [0.08, 0.08, 0.09], "rest": [0, 0, 1.13], "mass": 3},
+    "pelvis":      {"group": null, "size": [0.10, 0.14, 0.06], "rest": [0, 0, 0.62], "mass": 6},
+    "torso":       {"group": null, "size": [0.10, 0.16, 0.16], "rest": [0, 0, 0.86], "mass": 12},
+    "head":        {"group": null, "size": [0.08, 0.08, 0.09], "rest": [0, 0, 1.13], "mass": 3},
     "upper_arm_l": {"group": "arm_l", "size": [0.04, 0.04, 0.13], "rest": [0, 0.22, 0.88], "mass": 2},
     "lower_arm_l": {"group": "arm_l", "size": [0.04, 0.04, 0.13], "rest": [0, 0.22, 0.62], "mass": 2},
     "upper_arm_r": {"group": "arm_r", "size": [0.04, 0.04, 0.13], "rest": [0, -0.22, 0.88], "mass": 2},
@@ -13,10 +13,9 @@
     "thigh_r":     {"group": "leg_r", "size": [0.05, 0.05, 0.14], "rest": [0, -0.09, 0.42], "mass": 4},
     "shin_r":      {"group": "leg_r", "size": [0.05, 0.05, 0.14], "rest": [0, -0.09, 0.14], "mass": 3}
   },
-  "groups": ["arm_l", "arm_r", "leg_l", "leg_r", "torso"],
+  "groups": ["arm_l", "arm_r", "leg_l", "leg_r"],
   "exercises": {
     "jab": ["arm_l", "arm_r"],
-    "squat": ["leg_l", "leg_r"],
-    "side_bend": ["torso"]
+    "squat": ["leg_l", "leg_r"]
   }
 }

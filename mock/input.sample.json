@@ -9,7 +9,7 @@
   "action": {"type": "action", "player": 1, "action": "kick"},
   "action_の値": ["kick", "dodge_l", "dodge_r"],
   "rep": {"type": "rep", "player": 2, "exercise": "squat", "count": 1},
-  "rep_の exercise": ["jab", "squat", "side_bend"],
+  "rep_の exercise": ["jab", "squat"],
   "start": {"type": "start"},
-  "_角度の向き": "shoulder_pitch：腕を下ろして 0、前へまっすぐ上げて π/2。shoulder_roll：横へ開くと正。elbow：伸ばして 0、曲げると正。lean：体を左に倒すと正。"
+  "_角度の向き": "shoulder_pitch：腕を下ろして 0、前へまっすぐ上げて π/2。shoulder_roll：横へ開くと正。elbow：伸ばして 0、曲げると正。lean：体を左に倒すと正（よけの読み取りに使う。胴を鍛える種目ではない）。"
 }

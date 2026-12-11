@@ -69,7 +69,8 @@ class Game:
                 if ev["kind"] == "hit":
                     self.emit(**ev)
                     g = PARTS["parts"][ev["part"]]["group"]
-                    self._set(ev["target"], g, self.muscle[ev["target"]][g] - R.HIT_LOSS * ev["power"])
+                    if g:  # 腰・胴・頭は筋肉量を持たない：吹っ飛ぶだけで、筋肉量は減らない
+                        self._set(ev["target"], g, self.muscle[ev["target"]][g] - R.HIT_LOSS * ev["power"])
                 elif ev["kind"] == "ring_out":
                     self.emit(**ev)
                     self._round_end(winner=3 - ev["player"], reason="ring_out")

@@ -3,7 +3,7 @@
   "examples": [
     {"type": "event", "kind": "phase", "phase": "training", "duration": 60, "round": 1},
     {"type": "event", "kind": "hit", "attacker": 1, "target": 2, "part": "torso", "power": 0.8, "pos": [0.1, 0.05, 0.9]},
-    {"type": "event", "kind": "muscle", "player": 2, "group": "torso", "value": 0.62},
+    {"type": "event", "kind": "muscle", "player": 2, "group": "arm_r", "value": 0.62},
     {"type": "event", "kind": "part_off", "player": 2, "part": "lower_arm_r"},
     {"type": "event", "kind": "ring_out", "player": 2},
     {"type": "event", "kind": "round_end", "round": 1, "winner": 1, "reason": "ring_out", "score": [1, 0]},

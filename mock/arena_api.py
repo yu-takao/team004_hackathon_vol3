@@ -23,7 +23,8 @@ class ArenaAPI(Protocol):
         """2体を開始の位置に立たせる。筋肉量はそのまま。"""
 
     def set_muscle(self, player: int, group: str, value: float) -> None:
-        """筋肉量（1.0 が基準）を物理に反映する。重さ＝基準の重さ×筋肉量、モーターの力も比例。0 ならその部位を外す。"""
+        """筋肉量（1.0 が基準）を物理に反映する。重さ＝基準の重さ×筋肉量、モーターの力も比例。0 ならその部位を外す。
+        group は arm_l・arm_r・leg_l・leg_r の4つだけ（腰・胴・頭は筋肉量を持たない）。よけの速さは脚の筋肉量で決める。"""
 
     def apply_input(self, player: int, msg: dict) -> None:
         """ブラウザからの入力（mock/input.sample.json の pose か action）を渡す。"""
@@ -74,8 +75,17 @@ class _Robot:
         self.cool = {}  # 部位ごとの、次に当てられるまでの秒数
         self.out = False
 
+    def m(self, group):
+        """まとまりの筋肉量。まとまりのない部位（腰・胴・頭、group が null）は 1.0 のまま。"""
+        return self.muscle.get(group, 1.0)
+
+    def dodge_len(self):
+        """よけにかかる秒数。脚の筋肉量（左右の平均）が多いほど速くよける。"""
+        legs = (self.m("leg_l") + self.m("leg_r")) / 2
+        return 0.4 / max(0.3, legs)
+
     def mass(self):
-        return sum(p["mass"] * self.muscle[p["group"]] for p in PARTS["parts"].values()) + 5.0
+        return sum(p["mass"] * self.m(p["group"]) for p in PARTS["parts"].values()) + 5.0
 
     def local_to_world(self, v):
         c, s = math.cos(self.yaw), math.sin(self.yaw)
@@ -84,12 +94,12 @@ class _Robot:
     def parts(self):
         out = {}
         q0 = _qyaw(self.yaw)
-        dodge = 0.25 * self.dodge_dir * math.sin(math.pi * min(self.dodge_t / 0.4, 1.0)) if self.dodge_t > 0 else 0.0
+        dodge = 0.25 * self.dodge_dir * math.sin(math.pi * min(self.dodge_t / self.dodge_len(), 1.0)) if self.dodge_t > 0 else 0.0
         for name, p in PARTS["parts"].items():
             g = p["group"]
             rest = list(p["rest"])
             q = q0
-            if g.startswith("arm"):
+            if g and g.startswith("arm"):
                 side = g[-1]
                 sp, el = self.arm[side]
                 shoulder = [0.0, rest[1], 1.01]
@@ -115,7 +125,7 @@ class _Robot:
                 rest = [math.sin(a)*3*L, rest[1], 0.56 - math.cos(a)*3*L]
                 q = _qmul(q0, _qpitch(a))
             rest[1] += dodge
-            if g == "torso" and name != "pelvis":
+            if g is None and name != "pelvis":  # 胴と頭は、体を倒した向きへ傾ける
                 rest[1] += self.lean * (rest[2] - 0.62)
             out[name] = {"pos": [round(v, 4) for v in self.local_to_world(rest)], "quat": [round(v, 4) for v in q]}
         return out
@@ -153,7 +163,7 @@ class FakeArena:
             if r.kick_t > 0:
                 r.kick_t = r.kick_t + dt if r.kick_t < 0.5 else 0.0
             if r.dodge_t > 0:
-                r.dodge_t = r.dodge_t + dt if r.dodge_t < 0.4 else 0.0
+                r.dodge_t = r.dodge_t + dt if r.dodge_t < r.dodge_len() else 0.0
         poses = {pid: r.parts() for pid, r in self.robots.items()}
         for pid, r in self.robots.items():
             foe = self.robots[3 - pid]
@@ -161,7 +171,7 @@ class FakeArena:
             if r.kick_t > 0:
                 strikers.append(("shin_r", r.muscle["leg_r"] * 1.5))
             for part, power in strikers:
-                if r.muscle[PARTS["parts"][part]["group"]] <= 0:
+                if r.m(PARTS["parts"][part]["group"]) <= 0:
                     continue
                 p = poses[pid][part]["pos"]
                 prev = r.fist_prev.get(part, p)
@@ -171,7 +181,7 @@ class FakeArena:
                 if speed < 1.0 or r.cool[part] > 0:
                     continue
                 for tname, tp in poses[3 - pid].items():
-                    if foe.muscle[PARTS["parts"][tname]["group"]] <= 0:
+                    if foe.m(PARTS["parts"][tname]["group"]) <= 0:
                         continue
                     if math.dist(p, tp["pos"]) < 0.25:
                         imp = 8.0 * power * speed  # 打撃の衝撃（ゲームのために足す分）
