@@ -1,0 +1,9 @@
+{
+  "_説明": "筋肉量（mock の muscle、1.0 が基準）を見た目の3段階に変える表。build_avatars.py が作る glb の腕・脚の部品は、形のキー（morph target）\"muscle\" を持つ（0 = 貧弱、1 = 一点特化）。筋肉量が steps[i].below 未満なら、その段の weight を morphTargetInfluences に入れる。ふっとびの計算に合わせて below と weight を書き換えてよい（モデルは作り直さなくてよい）。",
+  "morph": "muscle",
+  "steps": [
+    {"name": "貧弱",   "below": 1.3,  "weight": 0.0},
+    {"name": "そこそこ", "below": 1.8,  "weight": 0.45},
+    {"name": "特化",   "below": null, "weight": 1.0}
+  ]
+}
