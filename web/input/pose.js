@@ -20,7 +20,7 @@ export async function openCamera(video, { width = 1280, height = 720 } = {}) {
   return video;
 }
 
-export async function createPose({ model = "full", numPoses = 2 } = {}) {
+export async function createPose({ model = "full", numPoses = 1 } = {}) {
   const files = await FilesetResolver.forVisionTasks(WASM);
   let lastErr;
   for (const path of MODELS[model]) {
@@ -37,14 +37,16 @@ export async function createPose({ model = "full", numPoses = 2 } = {}) {
   throw lastErr;
 }
 
-// 検出した人を 1P・2P に割り当てる。画面は鏡写しに見せるので、カメラの画像で右にいる人が、画面の左（1P）になる。
-// 返すのは [{ player, lm, w }]。lm は画像の座標（0〜1）、w は腰の中心を原点にした実寸（m、y が下）。
-export function assignPlayers(res) {
-  return res.landmarks
-    .map((lm, i) => ({ lm, w: res.worldLandmarks[i], x: (lm[23].x + lm[24].x) / 2 }))
-    .sort((a, b) => b.x - a.x)
-    .slice(0, 2)
-    .map((p, i) => ({ player: i + 1, lm: p.lm, w: p.w }));
+// 1画面に1人（12/11 髙尾さん）。カメラの前の人を、この画面のプレイヤー（player）として返す。
+// 返すのは { player, lm, w } か null。lm は画像の座標（0〜1）、w は腰の中心を原点にした実寸（m、y が下）。
+export function personOf(res, player = 1) {
+  if (!res.landmarks.length) return null;
+  return { player, lm: res.landmarks[0], w: res.worldLandmarks[0] };
+}
+
+// この画面のプレイヤーの番号。URL の ?player=2 で 2P。付けなければ 1P
+export function screenPlayer() {
+  return Number(new URLSearchParams(location.search).get("player")) === 2 ? 2 : 1;
 }
 
 // 骨格の線（試験台とゲームの画面の小窓で描く）

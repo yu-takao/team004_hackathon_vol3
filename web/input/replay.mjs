@@ -14,18 +14,18 @@ const files = args.length ? args : readdirSync(OUT).filter((f) => f.startsWith("
 
 for (const f of files) {
   const rec = JSON.parse(readFileSync(join(OUT, f), "utf-8"));
-  const counters = { 1: new RepCounter(), 2: new RepCounter() };
+  const counter = new RepCounter(); // 1画面に1人。録画の中の人を 1P として数える
   const t0 = rec.frames[0]?.t ?? 0;
   for (const fr of rec.frames) {
-    for (const p of fr.people) {
-      const done = counters[p.player].update(fr.t, p.w, p.lm);
-      if (trace && p.player === 1) {
-        const v = EXERCISES[trace].keys.map((k) => counters[1].values[k]?.toFixed(3) ?? "-").join(" ");
-        console.log(`${(fr.t - t0).toFixed(2).padStart(6)}  ${v}${done.includes(trace) ? "  ← 1回" : ""}`);
-      }
+    const p = fr.people[0];
+    if (!p) continue;
+    const done = counter.update(fr.t, p.w, p.lm);
+    if (trace) {
+      const v = EXERCISES[trace].keys.map((k) => counter.values[k]?.toFixed(3) ?? "-").join(" ");
+      console.log(`${(fr.t - t0).toFixed(2).padStart(6)}  ${v}${done.includes(trace) ? "  ← 1回" : ""}`);
     }
   }
   const dur = (rec.frames.at(-1)?.t ?? t0) - t0;
   console.log(`${f}（${rec.label}、${dur.toFixed(1)}秒、${rec.frames.length}コマ）`,
-    [1, 2].map((pid) => `${pid}P ${JSON.stringify(counters[pid].counts)}`).join("  "));
+    JSON.stringify(counter.counts));
 }

@@ -1,6 +1,6 @@
 // ユーザーの入力（髙尾さん）：MediaPipe で骨格を読み、腕の角度・技・筋トレの回数をサーバーに送る。
 // 送る形は mock/input.sample.json。カメラは URL に ?cam を付けたときだけ使う。キーボードはいつでも使える。
-import { openCamera, createPose, assignPlayers } from "./pose.js";
+import { openCamera, createPose, personOf, screenPlayer } from "./pose.js";
 import { RepCounter } from "./reps.js";
 
 const COOL = 0.8; // 技を続けて出せるまでの秒数
@@ -15,7 +15,7 @@ export function startInput(send, ui) {
     "キーボード（Enter でスタート）",
     "1P  A/S パンチ  D キック  Q/E よけ  1/2/3 筋トレ",
     "2P  J/K パンチ  L キック  U/O よけ  8/9/0 筋トレ",
-    "カメラで遊ぶときは URL に ?cam を付ける（筋トレの調整は /input/dev.html）",
+    "カメラで遊ぶときは URL に ?cam を付ける。2P の画面は ?cam&player=2（筋トレの調整は /input/dev.html）",
   ].join("\n"));
   startKeyboard(send);
   if (new URLSearchParams(location.search).has("cam")) startCamera(send, ui).catch((e) => ui.setStatus("カメラを使えません: " + e));
@@ -60,15 +60,16 @@ const camPlayers = new Set();
 async function startCamera(send, ui) {
   const video = await openCamera(document.createElement("video"));
   ui.camEl().appendChild(video);
-  const pose = await createPose({ model: "full", numPoses: 2 });
+  const pose = await createPose({ model: "full" });
+  const player = screenPlayer(); // 1画面に1人。2台目の画面は URL に ?player=2 を付ける
   const lastAction = { 1: 0, 2: 0 };
   const reps = { 1: new RepCounter(), 2: new RepCounter() };
 
   function tick() {
     const now = performance.now();
-    const people = assignPlayers(pose.detectForVideo(video, now));
+    const p = personOf(pose.detectForVideo(video, now), player);
     camPlayers.clear();
-    for (const p of people) {
+    if (p) {
       const pid = p.player;
       camPlayers.add(pid);
       const r = readBody(p.lm, p.w);
