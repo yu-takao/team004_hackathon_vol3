@@ -1,0 +1,20 @@
+[project]
+name = "team004-robot-battle"
+version = "0.1.0"
+description = "DX部 ハッカソン vol.3 チーム4：筋トレで鍛えたロボットで殴り合う対戦ゲーム"
+requires-python = ">=3.11"
+dependencies = [
+    "aiohttp>=3.9",
+    "mujoco>=3.2",
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+# 強化学習をする人だけ：uv sync --extra rl
+rl = [
+    "gymnasium>=1.0",
+    "stable-baselines3>=2.3",
+]
+
+[tool.uv]
+package = false

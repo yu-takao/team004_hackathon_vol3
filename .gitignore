@@ -30,3 +30,11 @@ amplifyconfiguration*
 
 # seed 用に生成した権限ポリシー
 seed-policy.json
+
+# Python・MuJoCo（物理のサーバー）
+out/
+__pycache__/
+*.pyc
+.venv/
+MUJOCO_LOG.TXT
+.playwright-mcp/

@@ -1,0 +1,15 @@
+{
+  "_説明": "ブラウザ → サーバー（WebSocket /ws）。どれも player（1 か 2）を付ける。角度はラジアン。pose は1秒に30回、action と rep は起きたときに1回送る。",
+  "pose": {
+    "type": "pose", "player": 1, "t": 12.345,
+    "arm_l": {"shoulder_pitch": 1.2, "shoulder_roll": 0.1, "elbow": 0.3},
+    "arm_r": {"shoulder_pitch": 0.2, "shoulder_roll": 0.0, "elbow": 1.8},
+    "lean": 0.05
+  },
+  "action": {"type": "action", "player": 1, "action": "kick"},
+  "action_の値": ["kick", "dodge_l", "dodge_r"],
+  "rep": {"type": "rep", "player": 2, "exercise": "squat", "count": 1},
+  "rep_の exercise": ["jab", "squat", "side_bend"],
+  "start": {"type": "start"},
+  "_角度の向き": "shoulder_pitch：腕を下ろして 0、前へまっすぐ上げて π/2。shoulder_roll：横へ開くと正。elbow：伸ばして 0、曲げると正。lean：体を左に倒すと正。"
+}

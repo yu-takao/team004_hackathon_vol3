@@ -1,0 +1,11 @@
+# 置き場所の持ち主。プルリクエストで、持ち主に自動でレビューの依頼が付く。
+/sim/            @tksatou
+/web/scene/      @tksatou
+/assets/arena/   @tksatou
+/assets/robot/   @sj-yajima
+/web/ui/         @sj-yajima
+/web/index.html  @sj-yajima
+/web/main.js     @sj-yajima
+/web/input/      @yu-takao
+/server/         @yu-takao
+/mock/           @tksatou @sj-yajima @yu-takao

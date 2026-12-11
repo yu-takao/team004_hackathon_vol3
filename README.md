@@ -1,4 +1,31 @@
-# モックドリブン用ひな形（Amplify Gen 2 + React + Vite）
+# チーム4：筋トレで鍛えたロボットで殴り合う対戦ゲーム
+
+DX部 ハッカソン vol.3（2026-12-11）。カメラの前で筋トレをすると、鍛えた部位の筋肉が増えます。対戦では、ロボットが自分の動きのとおりに動き、当たり方は物理（MuJoCo）で決まります。相手を土俵の外へ落としたら1本です。
+
+- ゲームの中身：`docs/チーム4_ゲームデザイン_2026-12-11.pdf`
+- 分担・つなぎ目・GitHub の使い方：`docs/開発の進め方.md`
+
+> **画面が2つあります（12/11 14:20 時点）。** 矢島さんの React のひな形（`src/`、`npm run dev`）と、髙尾さんの素の three.js の画面（`web/`）です。どちらを使うかは3人で決めます。企画メモ（`docs/mock/business.md`）とゲームデザイン（`docs/チーム4_ゲームデザイン_2026-12-11.pdf`）の違い（PC の台数、CPU 戦、種目、勝ち負け）も合わせて決めます。
+
+## 動かし方（Python の物理サーバーと、素の three.js の画面 `web/`）
+
+```
+uv sync
+uv run python -m server.main          # 本物の物理（sim/arena.py が無ければ仮の物理）
+uv run python -m mock.server          # 仮の物理
+```
+
+http://localhost:8090 を開きます。キーボードで操作でき、URL に `?cam` を付けるとカメラ（MediaPipe）で操作できます。
+
+| 人 | 受け持ち | 置き場所 |
+|---|---|---|
+| 佐藤さん | 物理エンジンと 3D の空間 | `sim/`・`web/scene/`・`assets/arena/` |
+| 矢島さん | キャラクターのモデルと UI | `assets/robot/`・`web/ui/`・`web/index.html`・`web/main.js` |
+| 髙尾さん | MediaPipe の入力とゲームの設計 | `web/input/`・`server/` |
+
+---
+
+## 画面（React）のひな形：モックドリブン用（Amplify Gen 2 + React + Vite）
 
 AWS の `amplify-vite-react-template` をもとに、モックドリブンで進めるための仕組みを足したもの。
 
