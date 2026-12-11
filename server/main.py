@@ -3,6 +3,7 @@
 使い方（リポジトリの直下で）:
     uv run python -m server.main           本物の物理（sim/arena.py が無ければ仮の物理）
     uv run python -m server.main --fake    仮の物理（mock/arena_api.py の FakeArena）
+    uv run python -m server.main --cpu     2P を CPU にする（対戦だけ。筋トレはしない）。--cpu 1 で 1P を CPU に
     対戦の画面は別に npm run dev を起動し、http://localhost:5173/game.html を開く（Vite が /ws をここへ中継する）。
     筋トレの試験台は http://localhost:8090/input/dev.html
 """
@@ -18,6 +19,7 @@ from pathlib import Path
 from aiohttp import WSMsgType, web
 
 from mock.arena_api import FakeArena
+from server.cpu import Cpu
 from server.game import Game
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,8 +39,10 @@ def make_arena(fake: bool):
     return FakeArena()
 
 
-def build_app(fake: bool) -> web.Application:
-    game = Game(make_arena(fake))
+def build_app(fake: bool, cpu: int | None = None) -> web.Application:
+    if cpu:
+        print(f"CPU: {cpu}P（対戦だけ）")
+    game = Game(make_arena(fake), Cpu(cpu) if cpu else None)
     clients: set[web.WebSocketResponse] = set()
 
     async def ws_handler(request):
@@ -105,12 +109,13 @@ def build_app(fake: bool) -> web.Application:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fake", action="store_true", help="仮の物理で動かす")
+    ap.add_argument("--cpu", type=int, nargs="?", const=2, choices=(1, 2), help="CPU にする側（省くと 2P）")
     ap.add_argument("--port", type=int, default=8090)
     ap.add_argument("--open", action="store_true", help="ブラウザも開く")
     a = ap.parse_args()
     if a.open:
         webbrowser.open(f"http://localhost:{a.port}/input/dev.html")
-    web.run_app(build_app(a.fake), port=a.port, print=lambda *_: print(f"http://localhost:{a.port}/ で待っています"))
+    web.run_app(build_app(a.fake, a.cpu), port=a.port, print=lambda *_: print(f"http://localhost:{a.port}/ で待っています"))
 
 
 if __name__ == "__main__":

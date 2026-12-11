@@ -7,6 +7,6 @@ DX部 ハッカソン vol.3（2026-12-11）のチーム4のリポジトリ。メ
 - 3人のつなぎ目は `mock/`。ブランチもプルリクエストも使わず、全員 main に直接 push する。`mock/` や人の置き場所を変えたら、チームのチャットで知らせる。
 - 自分の置き場所の変更は `git add <自分のフォルダ>` → commit → `git pull --rebase` → push。`git add .` と `git push --force` は使わない。
 - 動かし方：`uv sync && npm install` → `uv run python -m mock.server`（本物は `-m server.main`）と `npm run dev` → http://localhost:5173/game.html
-- ゲームの中身はゲームデザイン（PDF）に合わせる。矢島さんの企画メモ（`docs/mock/business.md`）の CPU 戦・HP などは採らない（12/11 髙尾さん）
+- ゲームの中身はゲームデザイン（PDF）に合わせる。矢島さんの企画メモ（`docs/mock/business.md`）の CPU 戦（筋トレする CPU）・HP などは採らない（12/11 髙尾さん）。対戦だけの CPU は `server/cpu.py`（`--cpu`）で足した（12/11 髙尾さん）
 - 会社の案件のコード・顧客のデータ・認証情報を入れない。リポジトリは公開。
 - 学習の出力は `sim/out/`（Git に入れない）。

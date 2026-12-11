@@ -9,8 +9,9 @@ from server import rules as R
 
 
 class Game:
-    def __init__(self, arena):
+    def __init__(self, arena, cpu=None):
         self.arena = arena
+        self.cpu = cpu   # server/cpu.py の Cpu。None なら2人とも人
         self.t = 0.0
         self.events: list[dict] = []   # 次の送信で配る出来事
         self.to_lobby()
@@ -36,6 +37,8 @@ class Game:
             self.round += 1
         if phase == "fight":
             self.arena.reset()
+            if self.cpu:
+                self.cpu.reset()
         self.emit(kind="phase", phase=phase, duration=duration, round=self.round)
 
     def emit(self, **ev):
@@ -44,6 +47,11 @@ class Game:
     # ---- 入力 ----
     def on_input(self, msg: dict):
         kind = msg.get("type")
+        if self.cpu and kind in ("pose", "action", "rep"):
+            if int(msg["player"]) == self.cpu.player:
+                return   # CPU の側は人の入力を受けない（ブラウザはキーボードの 2P の姿勢も送ってくるため）。筋トレもしない
+            if self.phase == "fight":
+                self.cpu.observe(msg)
         if kind == "start":
             self.start()
         elif kind == "rep" and self.phase == "training":
@@ -63,6 +71,9 @@ class Game:
             self.arena.step(dt)
             return
         self.time_left -= dt
+        if self.cpu and self.phase == "fight":
+            for msg in self.cpu.step(dt, self.arena.state()):
+                self.arena.apply_input(self.cpu.player, msg)
         evs = self.arena.step(dt)
         if self.phase == "fight":
             for ev in evs:
