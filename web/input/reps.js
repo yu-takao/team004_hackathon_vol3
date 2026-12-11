@@ -6,8 +6,7 @@
 //   体が寝ている（胴が横）      → 腕立て伏せ（pushup）。ひじを曲げて伸ばす
 // 今の種目でない方は数えない（スクワット中の腕の動き、腕立て中の脚の動きで数えすぎないように）。
 //
-// 深くまでやらないと数えない（12/11 髙尾さん）。on まで曲げてから off まで伸ばしきって1回。
-// 途中まで曲げて（MISS より深く）on に届かずに戻ったら「浅い」（misses に入れる。画面で「ノーカウント」と出す）。
+// on まで曲げてから off まで伸ばして1回。反応を優先して on・off は浅めにしてあり、「浅い」の判定はしない（12/11 髙尾さん）。
 // 閾値は仮。試験台（/input/dev.html）で値のグラフを見て、ここを直す。
 
 // 骨格の点：肩 11/12、ひじ 13/14、手首 15/16、腰 23/24、ひざ 25/26、足首 27/28（左/右）
@@ -17,19 +16,23 @@ const R = { sh: 12, el: 14, wr: 16, hip: 24, kn: 26, an: 28 };
 export const EXERCISES = {
   // 値：ひじの角度（度）。伸ばして 160〜180。ひじが 125° まで曲がり、145° まで伸びたら1回。横から撮ると片腕が隠れるので、よく見える方の腕を使う
   // 反応を優先して浅くても数える（12/11 髙尾さん「深くなくてもこの際いいので反応を優先して」。前は 90° まで下ろして 155° まで伸ばす）
-  pushup: { label: "腕立て伏せ", keys: ["pushup"], posture: "flat", on: 125, off: 145, dir: -1, minGap: 0.35, miss: 0.8, range: [50, 185] },
-  // 値：ひざの角度（度、見える脚の平均）。立って 170 前後。太ももが床と平行（ひざ 100° 前後）までしゃがみ、160° まで立って1回
-  squat: { label: "スクワット", keys: ["squat"], posture: "upright", on: 100, off: 160, dir: -1, minGap: 0.5, range: [60, 185] },
+  pushup: { label: "腕立て伏せ", keys: ["pushup"], posture: "flat", on: 125, off: 145, dir: -1, minGap: 0.2, range: [50, 185] },
+  // 値：ひざの角度（度、見える脚の平均）。立って 170 前後。ひざが 135° まで曲がり、155° まで伸びたら1回
+  // 反応を優先して浅くても数える（12/11 髙尾さん。前は 100° までしゃがんで 160° まで立つ）
+  squat: { label: "スクワット", keys: ["squat"], posture: "upright", on: 135, off: 155, dir: -1, minGap: 0.2, range: [60, 185] },
 };
 
 // 体の向き：胴（腰の中心→肩の中心）の、縦からの傾き（度）。UPRIGHT より小さければ立っている、FLAT より大きければ寝ている。
 // あいだは前の判定のまま（しゃがむと前かがみになるので、余裕を持たせる）
 // 寝ている判定は甘めにする（腕立て伏せの反応を優先。12/11 髙尾さん）。肩や腰が見えず傾きが出ないまま STALE 秒たったら、向きは「分からない」に戻す
 export const POSTURE = { UPRIGHT: 40, FLAT: 50, STALE: 0.7 };
-// 「浅い」とみなす深さ：off から on までのうち、この割合より深く曲げたのに on に届かなかったとき
-export const MISS = 0.4;
+// 「浅い」とみなす深さ：off から on までのうち、この割合より深く曲げたのに on に届かなかったとき。
+// 「浅い」の判定はやめた（12/11 髙尾さん「浅い判定はやっぱりいいです」）ので、Infinity にして出さない。戻すときは 0.4
+export const MISS = Infinity;
 
 const VIS = 0.5; // これより見えにくい点は使わない
+// ならしの強さ（1 でならさない）。速くやっても数えるように 0.5 から上げた（12/11 髙尾さん）
+const SMOOTH = 0.75;
 const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
 const len = (v) => Math.hypot(v[0], v[1], v[2]);
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -66,7 +69,7 @@ export function features(w, lm) {
 class Hysteresis {
   constructor(cfg) { this.cfg = cfg; this.active = false; this.last = -Infinity; this.ema = null; this.peak = 0; this.missed = false; }
   observe(v) {
-    if (v != null) this.ema = this.ema == null ? v : this.ema + (v - this.ema) * 0.5; // ぶれを少しならす
+    if (v != null) this.ema = this.ema == null ? v : this.ema + (v - this.ema) * SMOOTH; // ぶれを少しならす
   }
   // 1回数えたら true。浅かったときは false を返し、this.missed を true にする
   update(t, v) {
