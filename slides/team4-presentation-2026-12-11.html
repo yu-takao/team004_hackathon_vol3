@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>ムキムキ鳥ずもう チーム4 発表 2026-12-11</title>
+<style>
+  :root{
+    --brand:#6C3FD8; --brand-dark:#4C2A9E; --brand-deep:#3A1F7E;
+    --brand-bg:#F3EFFC; --brand-mid:#8B5CF6; --brand-light:#C4B5FD; --brand-pale:#EDE9FE;
+    --ink:#1F2937; --ink2:#4B5563; --muted:#6B7280; --faint:#9CA3AF;
+    --line:#E5E7EB; --accent:#6C3FD8; --card:#FFFFFF; --card-bd:#EDE9F8;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:#54565A;font-family:"Segoe UI","Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif;color:var(--ink);word-break:auto-phrase;line-break:strict;}
+  .slide{width:1280px;height:720px;background:#fff;margin:24px auto;position:relative;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.25);page-break-after:always;}
+  @media print{ body{background:#fff;} .slide{margin:0;box-shadow:none;} @page{size:1280px 720px;margin:0;} }
+
+  .pad{padding:44px 64px 0 64px;}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.22em;color:var(--brand-dark);text-transform:uppercase;}
+  h2.title{font-size:34px;font-weight:800;margin-top:6px;letter-spacing:.01em;text-wrap:balance;}
+  .rule{width:120px;height:6px;background:var(--accent);border-radius:2px;margin:10px 0 0 0;}
+  .footer{position:absolute;left:64px;right:64px;bottom:18px;display:flex;justify-content:space-between;font-size:11px;color:var(--faint);border-top:1px solid var(--line);padding-top:8px;}
+  .shot{border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.18);display:block;}
+
+  /* 表紙 */
+  .cover{background:var(--brand);color:#fff;}
+  .cover .circ1{position:absolute;width:640px;height:640px;border-radius:50%;background:#7E57E0;right:-140px;top:-200px;}
+  .cover .circ2{position:absolute;width:360px;height:360px;border-radius:50%;background:#5C33BC;right:-60px;bottom:-140px;}
+  .cover .inner{position:absolute;left:100px;top:180px;}
+  .cover .tag{font-size:15px;letter-spacing:.3em;font-weight:600;opacity:.9;}
+  .cover h1{font-size:64px;font-weight:800;margin:16px 0 8px 0;line-height:1.2;letter-spacing:.04em;}
+  .cover .underline{width:360px;height:2px;background:rgba(255,255,255,.55);margin:18px 0 22px 0;}
+  .cover .sub{font-size:21px;font-weight:700;}
+  .cover .ill{position:absolute;right:50px;top:110px;width:580px;}
+  .cover .meta{position:absolute;left:100px;bottom:56px;font-size:15px;opacity:.95;}
+  .cover .meta b{display:block;font-size:18px;margin-top:4px;}
+
+  /* 01 ゲームの流れ */
+  .flow3{display:flex;align-items:flex-start;justify-content:center;gap:16px;margin:96px 64px 0 64px;}
+  .flow3 .c{flex:0 0 350px;text-align:center;}
+  .flow3 .c img{width:350px;}
+  .flow3 .ar{font-size:30px;color:var(--brand-light);margin-top:95px;}
+  .step-h{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:28px;font-size:27px;font-weight:800;color:var(--brand-deep);}
+  .num{flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:var(--brand);color:#fff;font-size:19px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;}
+  .step-d{font-size:19px;color:var(--ink2);margin-top:8px;line-height:1.6;}
+
+  /* 02 操作 */
+  .moves{margin:56px 64px 0 64px;display:flex;flex-direction:column;gap:30px;}
+  .moves .row{display:flex;gap:16px;align-items:stretch;}
+  .moves .k{flex:0 0 140px;background:var(--brand);color:#fff;border-radius:10px;font-size:28px;font-weight:800;display:flex;align-items:center;justify-content:center;}
+  .moves .m{flex:1;background:var(--brand-bg);border-radius:10px;padding:44px 12px;text-align:center;}
+  .moves .m .do{font-size:21px;color:var(--ink2);word-break:keep-all;line-height:1.45;}
+  .moves .m .then{font-size:46px;font-weight:800;color:var(--brand-deep);margin-top:8px;}
+
+  /* 03 遊んでみます */
+  .join{display:flex;gap:56px;margin:48px 80px 0 80px;align-items:center;}
+  .join .qr{flex:0 0 330px;background:#fff;border:3px solid var(--brand);border-radius:14px;padding:14px;}
+  .join .qr img{width:300px;height:300px;display:block;}
+  .join .r{flex:1;}
+  .join .lab{font-size:15px;font-weight:700;color:var(--brand-dark);letter-spacing:.1em;}
+  .join .url{margin-top:8px;font-size:25px;font-weight:700;font-family:Consolas,"Yu Gothic UI",monospace;background:var(--brand-bg);color:var(--brand-deep);border-radius:8px;padding:14px 18px;word-break:break-all;}
+  .join ol{list-style:none;margin-top:30px;}
+  .join li{font-size:24px;line-height:1.5;margin-bottom:20px;display:flex;gap:14px;align-items:center;}
+
+  /* 04 作り方 */
+  .make{display:flex;align-items:flex-start;justify-content:center;gap:14px;margin:50px 50px 0 50px;}
+  .make .c{flex:0 0 370px;text-align:center;}
+  .make .pic{height:300px;display:flex;align-items:center;justify-content:center;}
+  .make .pic img{max-height:300px;max-width:370px;}
+  .make .ar{font-size:30px;color:var(--brand-light);margin-top:135px;}
+  .make .note{font-size:13px;color:var(--muted);margin-top:6px;}
+
+  .make.ideas{gap:40px;margin-top:80px;}
+  /* 構成図 */
+  .arch{position:absolute;left:0;top:160px;width:1280px;height:520px;}
+  .arch .fr{position:absolute;border-radius:14px;}
+  .arch .fr.big{border:2px solid var(--brand);background:#FBFAFF;}
+  .arch .fr.sub{border:1.5px dashed var(--brand-light);background:#fff;}
+  .arch .fl{position:absolute;left:14px;top:-13px;padding:0 8px;font-size:16px;font-weight:800;color:var(--brand-dark);background:#FBFAFF;}
+  .arch .fr.big .fl{font-size:19px;color:#fff;background:var(--brand);border-radius:99px;padding:2px 14px;top:-16px;}
+  .arch .fr.sub .fl{background:#fff;font-size:14px;color:var(--brand-dark);}
+  .arch .bx{position:absolute;background:#fff;border:1px solid var(--card-bd);border-radius:10px;display:flex;align-items:center;gap:10px;padding:6px 10px;box-shadow:0 1px 4px rgba(76,42,158,.08);}
+  .arch .bx img{width:96px;height:84px;object-fit:contain;}
+  .arch .bx .n{font-size:21px;font-weight:800;color:var(--brand-deep);white-space:nowrap;}
+  .arch .bx .d{font-size:14.5px;color:var(--ink2);margin-top:2px;}
+  .arch .bx.sm{justify-content:center;padding:14px 10px;}
+  .arch .bx.sm .d{font-size:16px;font-weight:700;color:var(--brand-dark);margin:0;}
+  .arch .mock{position:absolute;border:2px dashed var(--brand-mid);border-radius:10px;padding:14px;text-align:center;font-size:17px;font-weight:700;color:var(--brand-dark);background:#fff;}
+  .arch .lb{position:absolute;text-align:center;font-size:14px;font-weight:700;color:var(--brand-dark);line-height:1.4;}
+  .arch .wifi{position:absolute;width:88px;text-align:center;font-size:13px;font-weight:800;color:#fff;background:var(--brand-dark);border-radius:10px;padding:6px 0;line-height:1.35;}
+  /* 05 役割分担 */
+  .roles{display:flex;align-items:flex-start;justify-content:center;gap:14px;margin:46px 50px 0 50px;}
+  .roles .c{flex:0 0 360px;text-align:center;}
+  .roles .pic{height:250px;display:flex;align-items:center;justify-content:center;}
+  .roles .pic img{max-height:250px;max-width:360px;}
+  .roles .ar{font-size:30px;color:var(--brand-light);margin-top:110px;}
+  .roles .nm{font-size:34px;font-weight:800;color:var(--brand-deep);margin-top:8px;}
+  .roles .job{font-size:22px;font-weight:700;margin-top:2px;}
+  .roles .sub2{font-size:17px;color:var(--ink2);margin-top:4px;}
+  .glue{margin:40px 100px 0 100px;background:var(--brand-bg);border-radius:10px;padding:16px 22px;font-size:20px;font-weight:700;color:var(--brand-deep);display:flex;align-items:center;gap:16px;}
+  .glue .gl{background:var(--brand);color:#fff;font-size:15px;border-radius:99px;padding:4px 14px;}
+  .hero{text-align:center;margin-top:14px;}
+  .hero img{height:515px;}
+  /* 06 チームメイト */
+  .mates{display:flex;align-items:center;gap:30px;margin:24px 64px 0 40px;}
+  .mates img{width:700px;}
+  .mates .col{display:flex;flex-direction:column;gap:34px;}
+  .mates .m{display:flex;align-items:center;gap:20px;}
+  .mates .m i{flex:0 0 26px;height:26px;border-radius:50%;}
+  .mates .nm{font-size:44px;font-weight:800;color:var(--brand-deep);line-height:1.1;}
+  .mates .tc{display:inline-block;margin-top:6px;background:var(--brand-bg);color:var(--brand-dark);font-size:18px;font-weight:700;border-radius:99px;padding:4px 16px;}
+  /* 05 技術 */
+  .tech{display:flex;flex-wrap:wrap;justify-content:center;gap:28px 28px;margin:44px 64px 0 64px;}
+  .tech .t{flex:0 0 520px;}
+  .tech .t img{flex:0 0 200px !important;width:200px !important;height:180px !important;}
+  .tech .t{background:#fff;border:1px solid var(--card-bd);border-radius:12px;padding:18px 14px 18px 18px;display:flex;gap:14px;align-items:center;position:relative;overflow:hidden;}
+  .tech .t::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--brand);}
+  .tech .t img{flex:0 0 150px;width:150px;height:170px;object-fit:contain;}
+  .tech .t img.sc{object-fit:cover;border-radius:6px;}
+  .tech .t .n{font-size:25px;white-space:nowrap;font-weight:800;color:var(--brand-deep);line-height:1.25;}
+  .tech .t .d{font-size:17px;color:var(--ink2);margin-top:6px;line-height:1.5;}
+  .tech .t .who{display:inline-block;margin-top:8px;background:var(--brand-bg);color:var(--brand-dark);font-size:14px;font-weight:700;border-radius:99px;padding:3px 14px;}
+</style>
+</head>
+<body>
+
+<!-- 表紙 -->
+<section class="slide cover">
+  <div class="circ1"></div><div class="circ2"></div>
+  <img class="ill" src="figs/ill/a_cover_t.png">
+  <div class="inner">
+    <div class="tag">DX部 ハッカソン vol.3　チーム4</div>
+    <h1>ムキムキ<br>鳥ずもう</h1>
+    <div class="underline"></div>
+    <div class="sub">筋トレしないと勝てない、<br>アヒルとニワトリの殴り合い</div>
+  </div>
+  <div class="meta">2026年12月11日<b>矢島・髙尾・佐藤</b></div>
+</section>
+
+<!-- 01 ゲームの流れ -->
+<section class="slide">
+  <div class="pad">
+    <div class="eyebrow">01　The Game</div>
+    <h2 class="title">筋トレで鍛えて、殴って吹っ飛ばした距離で勝負します</h2>
+    <div class="rule"></div>
+  </div>
+  <div class="flow3">
+    <div class="c"><img class="shot" src="figs/training.png"><div class="step-h"><span class="num">1</span>筋トレで鍛える</div><div class="step-d">腕立て伏せで腕、スクワットで脚</div></div>
+    <div class="ar">▶</div>
+    <div class="c"><img class="shot" src="figs/fight.png"><div class="step-h"><span class="num">2</span>殴って吹っ飛ばす</div><div class="step-d">飛ばした距離が点になります</div></div>
+    <div class="ar">▶</div>
+    <div class="c"><img class="shot" src="figs/result.png"><div class="step-h"><span class="num">3</span>合計点で勝ち</div><div class="step-d">3本の合計で決まります</div></div>
+  </div>
+  <div class="footer"><span>DX部 ハッカソン vol.3｜チーム4 ムキムキ鳥ずもう 2026-12-11</span><span>01</span></div>
+</section>
+
+<!-- 02 操作 -->
+<section class="slide">
+  <div class="pad">
+    <div class="eyebrow">02　How to Play</div>
+    <h2 class="title">自分の体を動かすと、鳥も同じように動きます</h2>
+    <div class="rule"></div>
+  </div>
+  <div class="moves">
+    <div class="row"><div class="k">筋トレ</div>
+      <div class="m"><div class="do">腕立て伏せ</div><div class="then">腕が強くなる</div></div>
+      <div class="m"><div class="do">スクワット</div><div class="then">脚が強くなる</div></div>
+    </div>
+    <div class="row"><div class="k">対戦</div>
+      <div class="m"><div class="do">腕を前へ突き出す</div><div class="then">パンチ</div></div>
+      <div class="m"><div class="do">腕を上げ、ひじを曲げる</div><div class="then">ガード</div></div>
+      <div class="m"><div class="do">片足を素早く上げる</div><div class="then">キック</div></div>
+      <div class="m"><div class="do">体を左右に倒す</div><div class="then">よける</div></div>
+    </div>
+  </div>
+  <div class="footer"><span>DX部 ハッカソン vol.3｜チーム4 ムキムキ鳥ずもう 2026-12-11</span><span>02</span></div>
+</section>
+
+<!-- 04 作り方 -->
+<section class="slide">
+  <div class="pad">
+    <div class="eyebrow">03　How We Built It</div>
+    <h2 class="title">みんなで議論してイメージを決め、モックで固めてから作りました</h2>
+    <div class="rule"></div>
+  </div>
+  <div class="make">
+    <div class="c"><div class="pic"><img src="figs/ill/b_discuss.png"></div><div class="step-h"><span class="num">1</span>3人で議論する</div><div class="step-d">どんなゲームにするかを決めました</div></div>
+    <div class="ar">▶</div>
+    <div class="c"><div class="pic"><img class="shot" src="figs/mock.png"></div><div class="step-h"><span class="num">2</span>モックで固める</div><div class="step-d">使い捨てのモックを参考画像にしました</div></div>
+    <div class="ar">▶</div>
+    <div class="c"><div class="pic"><img src="figs/ill/d_build.png"></div><div class="step-h"><span class="num">3</span>3人が同時に作る</div><div class="step-d">受け渡すデータの見本を先に決めました</div></div>
+  </div>
+  <div class="footer"><span>DX部 ハッカソン vol.3｜チーム4 ムキムキ鳥ずもう 2026-12-11</span><span>03</span></div>
+</section>
+
+<!-- 05 技術 -->
+<section class="slide">
+  <div class="pad">
+    <div class="eyebrow">04　Technology</div>
+    <h2 class="title">3人が持ち寄った技術を、1つのゲームにつなぎました</h2>
+    <div class="rule"></div>
+  </div>
+  <div class="tech">
+    <div class="t"><img src="figs/ill/e_camera.png"><div><div class="n">MediaPipe</div><div class="d">カメラで骨格を読む</div></div></div>
+    <div class="t"><img src="figs/ill/f_physics.png"><div><div class="n">MuJoCo</div><div class="d">物理エンジンで殴り合う</div></div></div>
+    <div class="t"><img src="figs/ill/h_blender.png"><div><div class="n">Blender MCP</div><div class="d">土俵と谷を作る</div></div></div>
+    <div class="t"><img class="sc" src="figs/mock.png"><div><div class="n">モックドリブン</div><div class="d">モックで固めてから作る</div></div></div>
+  </div>
+  <div class="footer"><span>DX部 ハッカソン vol.3｜チーム4 ムキムキ鳥ずもう 2026-12-11</span><span>04</span></div>
+</section>
+
+<!-- 05 構成 -->
+<section class="slide">
+  <div class="pad">
+    <div class="eyebrow">05　Architecture</div>
+    <h2 class="title">技術の構成</h2>
+    <div class="rule"></div>
+  </div>
+  <div class="arch">
+    <div class="fr big" style="left:40px;top:10px;width:770px;height:440px;"><div class="fl">1P の PC</div></div>
+    <div class="fr big" style="left:900px;top:10px;width:340px;height:330px;"><div class="fl">2P の PC</div></div>
+    <div class="fr sub" style="left:60px;top:44px;width:290px;height:296px;"><div class="fl">ブラウザ</div></div>
+    <div class="fr sub" style="left:500px;top:44px;width:290px;height:296px;"><div class="fl">ゲームサーバー（Python）</div></div>
+    <div class="fr sub" style="left:920px;top:44px;width:300px;height:276px;"><div class="fl">ブラウザ</div></div>
+    <div class="bx" style="left:72px;top:72px;width:266px;"><img src="figs/ill/e_camera.png"><div><div class="n">MediaPipe</div><div class="d">カメラで骨格を読む</div></div></div>
+    <div class="bx" style="left:72px;top:206px;width:266px;"><img src="figs/ill/a_cover_t.png"><div><div class="n">画面</div><div class="d">鳥を描く</div></div></div>
+    <div class="bx" style="left:512px;top:72px;width:266px;"><img src="figs/ill/f_physics.png"><div><div class="n">MuJoCo</div><div class="d">物理で殴り合う</div></div></div>
+    <div class="bx sm" style="left:512px;top:226px;width:266px;"><div class="d">ゲームの進行・得点</div></div>
+    <div class="bx" style="left:932px;top:72px;width:276px;"><img src="figs/ill/e_camera.png"><div><div class="n">MediaPipe</div><div class="d">カメラで骨格を読む</div></div></div>
+    <div class="bx" style="left:932px;top:206px;width:276px;"><img src="figs/ill/a_cover_t.png"><div><div class="n">画面</div><div class="d">鳥を描く</div></div></div>
+    <div class="bx" style="left:900px;top:370px;width:340px;"><img src="figs/ill/h_blender.png"><div><div class="n">Blender MCP</div><div class="d">谷と土俵の 3D を作る</div></div></div>
+    <div class="mock" style="left:60px;top:366px;width:730px;">受け渡すデータの見本は、モックで先に決めました</div>
+    <svg width="1280" height="520" style="position:absolute;left:0;top:0;pointer-events:none;">
+      <defs><marker id="ah" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto"><path d="M0,0 L14,7 L0,14 z" fill="#8B5CF6"/></marker></defs>
+      <line x1="340" y1="128" x2="508" y2="128" stroke="#8B5CF6" stroke-width="4" marker-end="url(#ah)"/>
+      <line x1="508" y1="262" x2="342" y2="262" stroke="#8B5CF6" stroke-width="4" marker-end="url(#ah)"/>
+      <line x1="930" y1="128" x2="782" y2="128" stroke="#8B5CF6" stroke-width="4" marker-end="url(#ah)"/>
+      <line x1="780" y1="262" x2="928" y2="262" stroke="#8B5CF6" stroke-width="4" marker-end="url(#ah)"/>
+      <line x1="898" y1="430" x2="814" y2="430" stroke="#C4B5FD" stroke-width="4" stroke-dasharray="8 6" marker-end="url(#ah)"/>
+    </svg>
+    <div class="lb" style="left:350px;top:94px;width:150px;">角度・回数</div>
+    <div class="lb" style="left:350px;top:270px;width:150px;">位置・点数<br>（1秒に30回）</div>
+    <div class="lb" style="left:790px;top:94px;width:130px;">角度・回数</div>
+    <div class="lb" style="left:790px;top:270px;width:130px;">位置・点数</div>
+    <div class="wifi" style="left:812px;top:178px;width:84px;">会場の<br>Wi-Fi</div>
+  </div>
+  <div class="footer"><span>DX部 ハッカソン vol.3｜チーム4 ムキムキ鳥ずもう 2026-12-11</span><span>05</span></div>
+</section>
+
+<!-- 05 役割分担 -->
+<section class="slide">
+  <div class="pad">
+    <div class="eyebrow">06　Roles</div>
+    <h2 class="title">役割分担と、技術のつなぎ方</h2>
+    <div class="rule"></div>
+  </div>
+  <div class="roles">
+    <div class="c"><div class="pic"><img src="figs/ill/e_camera.png"></div><div class="nm">髙尾</div><div class="job">カメラで体を読む</div><div class="sub2">サーバー・得点</div></div>
+    <div class="ar">▶</div>
+    <div class="c"><div class="pic"><img src="figs/ill/f_physics.png"></div><div class="nm">佐藤</div><div class="job">物理で殴り合う</div><div class="sub2">谷の土俵</div></div>
+    <div class="ar">▶</div>
+    <div class="c"><div class="pic"><img src="figs/ill/a_cover_t.png"></div><div class="nm">矢島</div><div class="job">鳥と画面を描く</div><div class="sub2">企画・モック</div></div>
+  </div>
+  <div class="glue"><span class="gl">つなぎ目</span>モック（受け渡すデータの見本）を先に決めて、3人が同時に作りました</div>
+  <div class="footer"><span>DX部 ハッカソン vol.3｜チーム4 ムキムキ鳥ずもう 2026-12-11</span><span>06</span></div>
+</section>
+
+<!-- 06 チームメイト紹介 -->
+<section class="slide">
+  <div class="pad">
+    <div class="eyebrow">07　Teammates</div>
+    <h2 class="title">チームメイト紹介</h2>
+    <div class="rule"></div>
+  </div>
+  <div class="hero"><img src="figs/ill/i_team.png"></div>
+  <div class="footer"><span>DX部 ハッカソン vol.3｜チーム4 ムキムキ鳥ずもう 2026-12-11</span><span>07</span></div>
+</section>
+
+<!-- 07 技術的な工夫 -->
+<section class="slide">
+  <div class="pad">
+    <div class="eyebrow">08　Ideas</div>
+    <h2 class="title">技術的な工夫</h2>
+    <div class="rule"></div>
+  </div>
+  <div class="hero"><img src="figs/ill/j_ideas.png"></div>
+  <div class="footer"><span>DX部 ハッカソン vol.3｜チーム4 ムキムキ鳥ずもう 2026-12-11</span><span>08</span></div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>チーム4 発表</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:#54565A;font-family:"Yu Gothic UI","Segoe UI","Hiragino Sans","Meiryo",sans-serif;color:#111;}
+  .slide{width:1280px;height:720px;background:#fff;margin:24px auto;position:relative;overflow:hidden;page-break-after:always;display:flex;flex-direction:column;}
+  @media print{ body{background:#fff;} .slide{margin:0;} @page{size:1280px 720px;margin:0;} }
+
+  .tag{position:absolute;left:64px;top:24px;font-size:13px;letter-spacing:.2em;color:#9a9a9a;}
+  .pg{position:absolute;right:48px;bottom:16px;font-size:11px;color:#bbb;}
+
+  .figs{height:455px;margin:60px 64px 0 64px;display:flex;align-items:center;justify-content:center;gap:32px;}
+  .figs .f{height:100%;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;}
+  .figs img{max-height:100%;max-width:100%;object-fit:contain;display:block;}
+  .figs .f.sh img{box-shadow:0 2px 12px rgba(0,0,0,.14);border-radius:6px;}
+
+  .txt{padding:22px 64px 0 64px;text-align:center;}
+  .txt .l1{font-size:32px;font-weight:700;line-height:1.5;letter-spacing:.01em;}
+  .txt .l2{font-size:20px;color:#555;line-height:1.5;margin-top:6px;}
+
+  .only{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 110px;}
+  .only .big{font-size:44px;font-weight:700;line-height:1.55;}
+  .only .mid{font-size:26px;color:#555;line-height:1.6;margin-top:22px;}
+
+  .cover{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+  .cover .t{font-size:56px;font-weight:800;letter-spacing:.04em;}
+  .cover .s{font-size:26px;color:#555;margin-top:18px;}
+  .cover .strip{display:flex;gap:28px;margin-top:48px;align-items:flex-end;height:250px;}
+  .cover .strip .f{display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end;}
+  .cover .strip img{max-height:216px;max-width:300px;object-fit:contain;box-shadow:0 2px 10px rgba(0,0,0,.14);border-radius:6px;}
+  .cover .strip .y{font-size:14px;color:#888;}
+  .who{position:absolute;right:64px;bottom:36px;font-size:15px;color:#777;}
+
+  .head{position:absolute;left:64px;right:64px;top:54px;text-align:center;font-size:30px;font-weight:700;}
+  .three{flex:1;display:flex;gap:36px;margin:118px 64px 0 64px;align-items:flex-start;}
+  .three .c{flex:1;text-align:center;}
+  .three .c img{height:260px;max-width:100%;object-fit:contain;box-shadow:0 2px 10px rgba(0,0,0,.14);border-radius:6px;}
+  .three .c .h{font-size:24px;font-weight:700;margin-top:18px;line-height:1.4;}
+  .three .c .y{font-size:15px;color:#888;margin-top:6px;}
+  .three .c .d{font-size:16px;color:#555;margin-top:10px;line-height:1.6;}
+
+  .three.names{align-items:center;margin-top:0;}
+  .three.names .c .h{font-size:30px;margin-top:0;white-space:nowrap;}
+  .three.names .c .y{font-size:22px;margin-top:14px;}
+  /* あとで差し替える枠（骨組みの間だけ使う） */
+  .ph{border:2px dashed #c8c8c8;border-radius:8px;color:#aaa;font-size:18px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.6;padding:16px;}
+  .figs .ph{width:760px;height:100%;}
+  .three .ph{height:260px;}
+  .todo{color:#c0392b;}
+
+  /* 遊び方 */
+  .join{flex:1;display:flex;gap:56px;margin:120px 80px 0 80px;align-items:flex-start;}
+  .join .qr{flex:0 0 300px;text-align:center;}
+  .join .qr img{width:300px;height:300px;display:block;}
+  .join .qr .lab{font-size:15px;color:#777;margin-top:8px;}
+  .join .r{flex:1;}
+  .join .url{font-size:24px;font-weight:700;font-family:Consolas,"Yu Gothic UI",monospace;background:#f3f3f3;border-radius:8px;padding:12px 16px;word-break:break-all;}
+  .join ol{list-style:none;margin-top:26px;}
+  .join li{font-size:24px;line-height:1.5;margin-bottom:16px;display:flex;gap:14px;}
+  .join li b{flex:0 0 36px;height:36px;border-radius:50%;background:#111;color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;margin-top:2px;}
+  .join .note{font-size:15px;color:#888;margin-top:8px;}
+  .moves{flex:1;margin:124px 64px 0 64px;display:flex;flex-direction:column;gap:30px;}
+  .moves .row{display:flex;gap:18px;align-items:stretch;}
+  .moves .k{flex:0 0 120px;font-size:24px;font-weight:700;color:#777;display:flex;align-items:center;}
+  .moves .m{flex:1;background:#f5f5f5;border-radius:10px;padding:34px 16px;text-align:center;}
+  .moves .m .do{font-size:22px;word-break:keep-all;line-height:1.45;}
+  .moves .m .then{font-size:40px;font-weight:800;margin-top:10px;}
+  .moves .m .then small{font-size:16px;font-weight:400;color:#777;display:block;margin-top:2px;}
+  svg text{font-family:"Yu Gothic UI","Segoe UI","Meiryo",sans-serif;}
+</style>
+</head>
+<body>
+
+<!-- 1 表紙 -->
+<section class="slide">
+  <div class="cover">
+    <div class="t">ムキムキ鳥ずもう</div>
+    <div class="s">筋トレしないと勝てない、アヒルとニワトリの殴り合い</div>
+    <div class="strip">
+      <div class="f"><img src="figs/training.png"><div class="y">筋トレ</div></div>
+      <div class="f"><img src="figs/fight.png"><div class="y">対戦</div></div>
+      <div class="f"><img src="figs/result.png"><div class="y">勝敗</div></div>
+    </div>
+  </div>
+  <div class="who">DX部 ハッカソン vol.3　チーム4　矢島・髙尾・佐藤</div>
+</section>
+
+<!-- 2 何を作ったか -->
+<section class="slide">
+  <div class="tag">作ったもの</div>
+  <div class="head">筋トレした分だけ、アヒルとニワトリが強くなります</div>
+  <div class="three">
+    <div class="c"><img src="figs/training.png"><div class="h">① 筋トレ 60秒</div></div>
+    <div class="c"><img src="figs/fight.png"><div class="h">② 吹っ飛ばして点を取る</div></div>
+    <div class="c"><img src="figs/result.png"><div class="h">③ 3本の合計点で勝ち</div></div>
+  </div>
+  <div class="pg">2</div>
+</section>
+
+<!-- 遊び方：参加のしかた -->
+<section class="slide">
+  <div class="tag">遊び方</div>
+  <div class="head">2P の人は、この URL を開くだけです</div>
+  <div class="join">
+    <div class="qr"><img src="figs/qr-2p.png"><div class="lab">カメラ付きの PC で読み取り</div></div>
+    <div class="r">
+      <div class="url">https://192.168.1.16:5173/game.html?player=2&amp;cam</div>
+      <ol>
+        <li><b>1</b><span>会場の Wi-Fi につなぐ</span></li>
+        <li><b>2</b><span>警告が出たら「詳細設定」→「このサイトに進む」</span></li>
+        <li><b>3</b><span>カメラを許可し、全身が映るまで下がる</span></li>
+        <li><b>4</b><span>待ちの画面で 1P・2P がそろったら、スタート</span></li>
+      </ol>
+    </div>
+  </div>
+  <div class="pg">3</div>
+</section>
+
+<!-- 遊び方：操作 -->
+<section class="slide">
+  <div class="tag">遊び方</div>
+  <div class="head">自分の体を動かすと、鳥も同じように動きます</div>
+  <div class="moves">
+    <div class="row"><div class="k">筋トレ<br>60秒</div>
+      <div class="m"><div class="do">床に手をついて腕立て伏せ</div><div class="then">腕が強くなる</div></div>
+      <div class="m"><div class="do">立ってスクワット</div><div class="then">脚が強くなる</div></div>
+    </div>
+    <div class="row"><div class="k">対戦</div>
+      <div class="m"><div class="do">腕を前へ突き出す</div><div class="then">パンチ</div></div>
+      <div class="m"><div class="do">腕を上げ、ひじを曲げる</div><div class="then">ガード</div></div>
+      <div class="m"><div class="do">片足を素早く上げる</div><div class="then">キック</div></div>
+      <div class="m"><div class="do">体を左右に倒す</div><div class="then">よける</div></div>
+    </div>
+  </div>
+  <div class="pg">4</div>
+</section>
+
+<!-- 3 デモ -->
+<section class="slide">
+  <div class="only">
+    <div class="big">実際に遊んでみます</div>
+  </div>
+  <div class="pg">5</div>
+</section>
+
+<!-- 4 持ち寄った技術 -->
+<section class="slide">
+  <div class="tag">技術</div>
+  <div class="head">3人が持ち寄った技術を、全部入れました</div>
+  <div class="three names">
+    <div class="c"><div class="h">モックドリブン</div><div class="y">矢島</div></div>
+    <div class="c"><div class="h">MediaPipe ＋ 強化学習</div><div class="y">髙尾</div></div>
+    <div class="c"><div class="h">Blender MCP ＋ MuJoCo</div><div class="y">佐藤</div></div>
+  </div>
+  <div class="pg">6</div>
+</section>
+
+<!-- 5 つなぎ方 -->
+<section class="slide">
+  <div class="tag">技術</div>
+  <div class="figs">
+    <svg width="1100" height="440" viewBox="0 0 1100 440">
+      <defs><marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#777"/></marker></defs>
+      <!-- 左：プレイヤーの PC -->
+      <rect x="10" y="40" width="300" height="360" rx="10" fill="#f5f5f5"/>
+      <text x="160" y="76" text-anchor="middle" font-size="20" font-weight="700">プレイヤーの PC（1人1台）</text>
+      <rect x="40" y="100" width="240" height="70" rx="8" fill="#fff" stroke="#bbb"/>
+      <text x="160" y="142" text-anchor="middle" font-size="19" font-weight="700">カメラ ＋ MediaPipe</text>
+      <rect x="40" y="290" width="240" height="70" rx="8" fill="#fff" stroke="#bbb"/>
+      <text x="160" y="332" text-anchor="middle" font-size="19" font-weight="700">three.js の画面</text>
+      <!-- 右：サーバー -->
+      <rect x="760" y="40" width="330" height="360" rx="10" fill="#f5f5f5"/>
+      <text x="925" y="76" text-anchor="middle" font-size="20" font-weight="700">ゲームのサーバー（Python）</text>
+      <rect x="790" y="100" width="270" height="70" rx="8" fill="#fff" stroke="#bbb"/>
+      <text x="925" y="142" text-anchor="middle" font-size="19" font-weight="700">ゲームの進行</text>
+      <rect x="790" y="290" width="270" height="70" rx="8" fill="#fff" stroke="#bbb"/>
+      <text x="925" y="332" text-anchor="middle" font-size="19" font-weight="700">MuJoCo の物理</text>
+      <line x1="925" y1="172" x2="925" y2="286" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+      <!-- 真ん中：つなぎ目 -->
+      <rect x="420" y="170" width="240" height="100" rx="10" fill="#fff" stroke="#111" stroke-width="2"/>
+      <text x="540" y="227" text-anchor="middle" font-size="20" font-weight="800">つなぎ目（mock/）</text>
+      <line x1="282" y1="135" x2="756" y2="135" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+      <text x="520" y="122" text-anchor="middle" font-size="15" fill="#555">腕の角度・筋トレの回数</text>
+      <line x1="788" y1="325" x2="284" y2="325" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+      <text x="520" y="352" text-anchor="middle" font-size="15" fill="#555">体の位置（1秒に30回）</text>
+    </svg>
+  </div>
+  <div class="txt"><div class="l1">つなぎ目を先に決めて、3人が同時に作りました</div></div>
+  <div class="pg">7</div>
+</section>
+
+<!-- 6 物理 -->
+<section class="slide">
+  <div class="tag">こだわり</div>
+  <div class="figs"><div class="f sh"><img src="figs/ringout.png"></div></div>
+  <div class="txt"><div class="l1">吹き飛び方は、物理エンジンに任せました</div></div>
+  <div class="pg">8</div>
+</section>
+
+<!-- 7 腕だけ写す -->
+<section class="slide">
+  <div class="tag">こだわり</div>
+  <div class="figs"><div class="f sh"><img src="figs/fight2.png"></div></div>
+  <div class="txt"><div class="l1">全身をそのまま写すと、鳥はすぐ転びます</div></div>
+  <div class="pg">9</div>
+</section>
+
+<!-- 8 浅いスクワット -->
+<section class="slide">
+  <div class="tag">こだわり</div>
+  <div class="figs"><div class="f sh"><img src="figs/training.png"></div></div>
+  <div class="txt"><div class="l1">浅いスクワットは数えません</div></div>
+  <div class="pg">10</div>
+</section>
+
+<!-- 9 詰まった所 -->
+<section class="slide">
+  <div class="only"><div class="big">ここで詰まりました</div></div>
+  <div class="pg">11</div>
+</section>
+
+
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>チーム4 発表</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:#54565A;font-family:"Yu Gothic UI","Segoe UI","Hiragino Sans","Meiryo",sans-serif;color:#111;}
+  .slide{width:1280px;height:720px;background:#fff;margin:24px auto;position:relative;overflow:hidden;page-break-after:always;display:flex;flex-direction:column;}
+  @media print{ body{background:#fff;} .slide{margin:0;} @page{size:1280px 720px;margin:0;} }
+
+  .pg{position:absolute;right:48px;bottom:16px;font-size:11px;color:#bbb;}
+  .head{position:absolute;left:64px;right:64px;top:50px;text-align:center;font-size:32px;font-weight:700;}
+  .sh{box-shadow:0 2px 12px rgba(0,0,0,.16);border-radius:8px;}
+
+  /* 表紙 */
+  .cover{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+  .cover .t{font-size:60px;font-weight:800;letter-spacing:.06em;}
+  .cover .s{font-size:26px;color:#555;margin-top:12px;}
+  .cover img{height:360px;margin-top:36px;}
+  .who{position:absolute;right:64px;bottom:30px;font-size:15px;color:#777;}
+
+  /* どんなゲームか */
+  .flow{display:flex;align-items:center;justify-content:center;gap:12px;margin:205px 40px 0 40px;}
+  .flow .c{flex:0 0 360px;text-align:center;}
+  .flow .c img{width:360px;display:block;}
+  .flow .c .h{font-size:26px;font-weight:700;margin-top:20px;}
+  .flow .ar{font-size:28px;color:#bbb;margin-bottom:56px;}
+
+  /* 操作 */
+  .moves{margin:175px 64px 0 64px;display:flex;flex-direction:column;gap:30px;}
+  .moves .row{display:flex;gap:18px;align-items:stretch;}
+  .moves .k{flex:0 0 110px;font-size:24px;font-weight:700;color:#777;display:flex;align-items:center;}
+  .moves .m{flex:1;background:#f5f5f5;border-radius:10px;padding:32px 14px;text-align:center;}
+  .moves .m .do{font-size:22px;word-break:keep-all;line-height:1.45;}
+  .moves .m .then{font-size:42px;font-weight:800;margin-top:10px;}
+
+  /* 遊んでみます */
+  .join{display:flex;gap:60px;margin:175px 90px 0 90px;align-items:flex-start;}
+  .join .qr{flex:0 0 320px;}
+  .join .qr img{width:320px;height:320px;display:block;}
+  .join .r{flex:1;}
+  .join .url{font-size:25px;font-weight:700;font-family:Consolas,"Yu Gothic UI",monospace;background:#f3f3f3;border-radius:8px;padding:14px 18px;word-break:break-all;}
+  .join ol{list-style:none;margin-top:34px;}
+  .join li{font-size:26px;line-height:1.5;margin-bottom:22px;display:flex;gap:16px;}
+  .join li b{flex:0 0 38px;height:38px;border-radius:50%;background:#111;color:#fff;font-size:21px;display:flex;align-items:center;justify-content:center;margin-top:2px;}
+
+  .flow.make .c img{height:240px;width:auto;max-width:360px;margin:0 auto;}
+  .flow.make .c .h{font-size:23px;line-height:1.45;}
+  .flow.make .ar{margin-bottom:90px;}
+  /* 技術 */
+  .tech{position:absolute;left:40px;top:120px;}
+  svg text{font-family:"Yu Gothic UI","Segoe UI","Meiryo",sans-serif;}
+</style>
+</head>
+<body>
+
+<!-- 1 表紙 -->
+<section class="slide">
+  <div class="cover">
+    <div class="t">ムキムキ鳥ずもう</div>
+    <div class="s">筋トレしないと勝てない、アヒルとニワトリの殴り合い</div>
+    <img class="sh" src="figs/title.png">
+  </div>
+  <div class="who">DX部 ハッカソン vol.3　チーム4　矢島・髙尾・佐藤</div>
+</section>
+
+<!-- 2 どんなゲームか -->
+<section class="slide">
+  <div class="head">筋トレで鍛えて、殴って吹っ飛ばした距離で勝負します</div>
+  <div class="flow">
+    <div class="c"><img class="sh" src="figs/training.png"><div class="h">① 筋トレで鍛える</div></div>
+    <div class="ar">▶</div>
+    <div class="c"><img class="sh" src="figs/fight.png"><div class="h">② 殴って吹っ飛ばす</div></div>
+    <div class="ar">▶</div>
+    <div class="c"><img class="sh" src="figs/result.png"><div class="h">③ 合計点で勝ち</div></div>
+  </div>
+  <div class="pg">2</div>
+</section>
+
+<!-- 3 操作 -->
+<section class="slide">
+  <div class="head">自分の体を動かすと、鳥も同じように動きます</div>
+  <div class="moves">
+    <div class="row"><div class="k">筋トレ</div>
+      <div class="m"><div class="do">腕立て伏せ</div><div class="then">腕が強くなる</div></div>
+      <div class="m"><div class="do">スクワット</div><div class="then">脚が強くなる</div></div>
+    </div>
+    <div class="row"><div class="k">対戦</div>
+      <div class="m"><div class="do">腕を前へ突き出す</div><div class="then">パンチ</div></div>
+      <div class="m"><div class="do">腕を上げ、ひじを曲げる</div><div class="then">ガード</div></div>
+      <div class="m"><div class="do">片足を素早く上げる</div><div class="then">キック</div></div>
+      <div class="m"><div class="do">体を左右に倒す</div><div class="then">よける</div></div>
+    </div>
+  </div>
+  <div class="pg">3</div>
+</section>
+
+<!-- 4 遊んでみます -->
+<section class="slide">
+  <div class="head">実際に遊んでみます。2P の人は、この URL から</div>
+  <div class="join">
+    <div class="qr"><img src="figs/qr-2p.png"></div>
+    <div class="r">
+      <div class="url">https://192.168.1.16:5173/game.html?player=2&amp;cam</div>
+      <ol>
+        <li><b>1</b><span>会場の Wi-Fi につなぐ</span></li>
+        <li><b>2</b><span>警告が出たら「詳細設定」→「このサイトに進む」</span></li>
+        <li><b>3</b><span>カメラを許可し、全身が映るまで下がる</span></li>
+      </ol>
+    </div>
+  </div>
+  <div class="pg">4</div>
+</section>
+
+<!-- 5 作り方 -->
+<section class="slide">
+  <div class="head">みんなで議論し、モックで画面のイメージを固めてから作りました</div>
+  <div class="flow make">
+    <div class="c"><img class="sh" src="figs/design.png"><div class="h">① 3人で議論して<br>ゲームを決める</div></div>
+    <div class="ar">▶</div>
+    <div class="c"><img class="sh" src="figs/mock.png"><div class="h">② 使い捨てのモックで<br>画面のイメージを固める</div></div>
+    <div class="ar">▶</div>
+    <div class="c"><img class="sh" src="figs/fight.png"><div class="h">③ 3人が同時に<br>本物を作る</div></div>
+  </div>
+  <div class="pg">5</div>
+</section>
+
+<!-- 6 技術 -->
+<section class="slide">
+  <div class="head">3人が持ち寄った技術を、1つのゲームにつなぎました</div>
+  <svg class="tech" width="1200" height="540" viewBox="0 0 1200 540">
+    <defs><marker id="a" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L12,6 L0,12 z" fill="#888"/></marker></defs>
+    <!-- 上の段：体の動き → サーバー → 画面 -->
+    <g>
+      <rect x="20" y="40" width="330" height="170" rx="12" fill="#f5f5f5"/>
+      <text x="185" y="98" text-anchor="middle" font-size="28" font-weight="800">MediaPipe</text>
+      <text x="185" y="136" text-anchor="middle" font-size="19" fill="#555">カメラで骨格を読む</text>
+      <text x="185" y="180" text-anchor="middle" font-size="18" fill="#888">髙尾</text>
+    </g>
+    <g>
+      <rect x="435" y="40" width="330" height="170" rx="12" fill="#f5f5f5"/>
+      <text x="600" y="98" text-anchor="middle" font-size="28" font-weight="800">MuJoCo</text>
+      <text x="600" y="136" text-anchor="middle" font-size="19" fill="#555">物理エンジンで殴り合う</text>
+      <text x="600" y="180" text-anchor="middle" font-size="18" fill="#888">佐藤</text>
+    </g>
+    <g>
+      <rect x="850" y="40" width="330" height="170" rx="12" fill="#f5f5f5"/>
+      <text x="1015" y="98" text-anchor="middle" font-size="28" font-weight="800">three.js</text>
+      <text x="1015" y="136" text-anchor="middle" font-size="19" fill="#555">アヒルとニワトリを描く</text>
+      <text x="1015" y="180" text-anchor="middle" font-size="18" fill="#888">矢島</text>
+    </g>
+    <line x1="352" y1="125" x2="431" y2="125" stroke="#888" stroke-width="3" marker-end="url(#a)"/>
+    <line x1="767" y1="125" x2="846" y2="125" stroke="#888" stroke-width="3" marker-end="url(#a)"/>
+    <!-- 下の段：強化学習・Blender -->
+    <g>
+      <rect x="435" y="290" width="330" height="130" rx="12" fill="#f5f5f5"/>
+      <text x="600" y="340" text-anchor="middle" font-size="26" font-weight="800">強化学習</text>
+      <text x="600" y="374" text-anchor="middle" font-size="19" fill="#555">対戦相手の CPU</text>
+      <text x="600" y="404" text-anchor="middle" font-size="18" fill="#888">髙尾</text>
+    </g>
+    <g>
+      <rect x="850" y="290" width="330" height="130" rx="12" fill="#f5f5f5"/>
+      <text x="1015" y="340" text-anchor="middle" font-size="26" font-weight="800">Blender MCP</text>
+      <text x="1015" y="374" text-anchor="middle" font-size="19" fill="#555">土俵と谷を作る</text>
+      <text x="1015" y="404" text-anchor="middle" font-size="18" fill="#888">佐藤</text>
+    </g>
+    <line x1="600" y1="288" x2="600" y2="214" stroke="#888" stroke-width="3" marker-end="url(#a)"/>
+    <line x1="1015" y1="288" x2="1015" y2="214" stroke="#888" stroke-width="3" marker-end="url(#a)"/>
+    <!-- 全体を下で支える：モックドリブン -->
+    <rect x="20" y="468" width="1160" height="64" rx="12" fill="#fff" stroke="#111" stroke-width="2"/>
+    <text x="600" y="508" text-anchor="middle" font-size="22"><tspan font-weight="800">モックドリブン</tspan><tspan fill="#555">　受け渡すデータの見本を先に決めて、3人が同時に作る</tspan><tspan fill="#888" font-size="17">　矢島</tspan></text>
+  </svg>
+  <div class="pg">6</div>
+</section>
+
+</body>
+</html>
