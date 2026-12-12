@@ -23,9 +23,12 @@ def _pelvis_xy(st: dict) -> tuple[float, float]:
 
 
 class Game:
-    def __init__(self, arena, cpu=None):
+    def __init__(self, arena, cpu=None, auto=None):
         self.arena = arena
         self.cpu = cpu   # server/cpu.py の Cpu。None なら2人とも人
+        # 対戦だけおまかせ（--demo。12/12 髙尾さん）：人は筋トレだけをして、対戦はこの CPU が代わりに戦う。
+        # 筋トレで鍛えた筋肉量は、そのまま対戦に効く
+        self.auto = auto
         self.t = 0.0
         self.events: list[dict] = []   # 次の送信で配る出来事
         self.to_lobby()
@@ -49,8 +52,8 @@ class Game:
     def reset(self):
         """いつでも最初から：どの場面からでも待ちの画面に戻す（12/11 髙尾さん）。もう一度スタートで筋トレから始まる。"""
         self.to_lobby()
-        if self.cpu:
-            self.cpu.reset()
+        for c in self._cpus():
+            c.reset()
         self.emit(kind="phase", phase="lobby", duration=0, round=0)
 
     def start(self):
@@ -64,12 +67,15 @@ class Game:
             self.round += 1
         if phase == "fight":
             self.arena.reset()
-            if self.cpu:
-                self.cpu.reset()
+            for c in self._cpus():
+                c.reset()
             self._push_muscle()   # 物理の reset でパンチの強さの倍率が 1.0 に戻るため、筋肉量を入れ直す
             self.round_points = [0, 0]
             self.flights.clear()
         self.emit(kind="phase", phase=phase, duration=duration, round=self.round)
+
+    def _cpus(self) -> list:
+        return [c for c in (self.cpu, self.auto) if c]
 
     def emit(self, **ev):
         self.events.append({"type": "event", **ev})
@@ -77,6 +83,8 @@ class Game:
     # ---- 入力 ----
     def on_input(self, msg: dict):
         kind = msg.get("type")
+        if self.auto and kind in ("pose", "action") and int(msg["player"]) == self.auto.player and self.phase == "fight":
+            return   # 対戦はおまかせの CPU が戦う。人の腕の動き（筋トレの動画など）は対戦に写さない
         if self.cpu and kind in ("pose", "action", "rep"):
             if int(msg["player"]) == self.cpu.player:
                 return   # CPU の側は人の入力を受けない（ブラウザはキーボードの 2P の姿勢も送ってくるため）。筋トレもしない
@@ -105,9 +113,14 @@ class Game:
             self._state = None
             return
         self.time_left -= dt
-        if self.cpu and self.phase == "fight":
-            for msg in self.cpu.step(dt, self.arena.state()):
-                self.arena.apply_input(self.cpu.player, msg)
+        if self.phase == "fight":
+            states = self.arena.state()
+            for c in self._cpus():
+                for msg in c.step(dt, states):
+                    self.arena.apply_input(c.player, msg)
+                    for other in self._cpus():   # CPU どうしも、相手のパンチの出かかりを見てよける
+                        if other is not c:
+                            other.observe(msg)
         evs = self.arena.step(dt)
         self._state = {st["id"]: st for st in self.arena.state()}
         if self.phase == "fight":

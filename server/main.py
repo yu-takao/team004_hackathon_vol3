@@ -5,6 +5,7 @@
     uv run python -m server.main --fake    仮の物理（mock/arena_api.py の FakeArena）
     uv run python -m server.main --cpu     2P を CPU にする（対戦だけ。筋トレはしない）。--cpu 1 で 1P を CPU に
     uv run python -m server.main --cpu --rl   CPU を、強化学習で戦い方を学んだもの（server/rl_cpu.py）にする
+    uv run python -m server.main --demo    通しの見本：2P は CPU、1P は筋トレだけ人（カメラ）で、対戦は CPU が代わりに戦う
     対戦の画面は別に npm run dev を起動し、http://localhost:5173/game.html を開く（Vite が /ws をここへ中継する）。
     筋トレの試験台は http://localhost:8090/input/dev.html
 """
@@ -51,9 +52,13 @@ def make_cpu(cpu: int | None, rl: bool, arena):
     return Cpu(cpu)
 
 
-def build_app(fake: bool, cpu: int | None = None, rl: bool = False) -> web.Application:
+def build_app(fake: bool, cpu: int | None = None, rl: bool = False, demo: bool = False) -> web.Application:
     arena = make_arena(fake)
-    game = Game(arena, make_cpu(cpu, rl, arena))
+    if demo:
+        cpu = cpu or 2
+        print(f"通しの見本：{3 - cpu}P は筋トレだけ人。対戦は CPU が代わりに戦う")
+    auto = Cpu(3 - cpu) if demo else None
+    game = Game(arena, make_cpu(cpu, rl, arena), auto)
     clients: set[web.WebSocketResponse] = set()
     # 2人で遊ぶ：それぞれの画面が {"type": "join", "player": 1 か 2} を送ってくる（2P の画面は URL に ?player=2）。
     # ある人の画面がつながっているあいだは、その人の操作はその画面からだけ受け付ける
@@ -141,12 +146,13 @@ def main():
     ap.add_argument("--fake", action="store_true", help="仮の物理で動かす")
     ap.add_argument("--cpu", type=int, nargs="?", const=2, choices=(1, 2), help="CPU にする側（省くと 2P）")
     ap.add_argument("--rl", action="store_true", help="CPU を強化学習で学んだものにする（--cpu と一緒に）")
+    ap.add_argument("--demo", action="store_true", help="通しの見本：人は筋トレだけ。対戦は両方とも CPU")
     ap.add_argument("--port", type=int, default=8090)
     ap.add_argument("--open", action="store_true", help="ブラウザも開く")
     a = ap.parse_args()
     if a.open:
         webbrowser.open(f"http://localhost:{a.port}/input/dev.html")
-    web.run_app(build_app(a.fake, a.cpu, a.rl), port=a.port, print=lambda *_: print(f"http://localhost:{a.port}/ で待っています"))
+    web.run_app(build_app(a.fake, a.cpu, a.rl, a.demo), port=a.port, print=lambda *_: print(f"http://localhost:{a.port}/ で待っています"))
 
 
 if __name__ == "__main__":
