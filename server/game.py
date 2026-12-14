@@ -41,6 +41,8 @@ class Game:
         self.time_left = 0.0
         self.muscle = {pid: {g: R.MUSCLE_START for g in PARTS["groups"]} for pid in (1, 2)}
         self.reps = {pid: {e: 0 for e in PARTS["exercises"]} for pid in (1, 2)}
+        self.inputs: dict[int, dict] = {}                 # 最後に受けた腕の角度（人でも CPU でも）
+        self.actions: dict[int, tuple[str, float]] = {}   # 最後に出した技と、その時刻
         self.off = {1: [], 2: []}
         self.ring_outs = [0, 0]
         self.best_fly = [0.0, 0.0]     # いちばん遠くへ飛ばした距離（m）
@@ -103,7 +105,15 @@ class Game:
             for g in groups:
                 self._set(pid, g, self.muscle[pid][g] + R.REP_GAIN * n)
         elif kind in ("pose", "action") and self.phase in ("fight", "training", "lobby"):
-            self.arena.apply_input(int(msg["player"]), msg)
+            self._apply(int(msg["player"]), msg)
+
+    def _apply(self, pid: int, msg: dict):
+        """入力を物理に渡し、最後の腕の角度と技を覚えておく（1コマの input。画面の骨格の表示に使う）。"""
+        self.arena.apply_input(pid, msg)
+        if msg.get("type") == "pose":
+            self.inputs[pid] = {k: msg[k] for k in ("arm_l", "arm_r", "lean") if k in msg}
+        elif msg.get("type") == "action":
+            self.actions[pid] = (msg.get("action"), self.t)
 
     # ---- 進める ----
     def step(self, dt: float):
@@ -117,7 +127,7 @@ class Game:
             states = self.arena.state()
             for c in self._cpus():
                 for msg in c.step(dt, states):
-                    self.arena.apply_input(c.player, msg)
+                    self._apply(c.player, msg)
                     for other in self._cpus():   # CPU どうしも、相手のパンチの出かかりを見てよける
                         if other is not c:
                             other.observe(msg)
@@ -228,10 +238,16 @@ class Game:
         players = []
         for st in states:
             pid = st["id"]
-            players.append({"id": pid, "muscle": {g: round(v, 3) for g, v in self.muscle[pid].items()},
-                            "mass": st["mass"], "reps": self.reps[pid], "off": self.off[pid], "parts": st["parts"],
-                            "points": self.points[pid - 1], "round_points": self.round_points[pid - 1],
-                            "ring_outs": self.ring_outs[pid - 1]})
+            p = {"id": pid, "muscle": {g: round(v, 3) for g, v in self.muscle[pid].items()},
+                 "mass": st["mass"], "reps": self.reps[pid], "off": self.off[pid], "parts": st["parts"],
+                 "points": self.points[pid - 1], "round_points": self.round_points[pid - 1],
+                 "ring_outs": self.ring_outs[pid - 1]}
+            if pid in self.inputs:   # 最後の腕の角度と技（画面の骨格の表示用）。action_age は技を出してからの秒数
+                p["input"] = dict(self.inputs[pid])
+                if pid in self.actions:
+                    name, t = self.actions[pid]
+                    p["input"].update(action=name, action_age=round(self.t - t, 2))
+            players.append(p)
         return {"type": "frame", "t": round(self.t, 3), "phase": self.phase, "round": self.round, "rounds": R.ROUNDS,
                 "time_left": round(max(0.0, self.time_left), 2), "score": list(self.points),
-                "arena": {"radius": self.arena.radius}, "players": players}
+                "arena": {"radius": self.arena.radius}, "players": players, "demo": bool(self.auto)}

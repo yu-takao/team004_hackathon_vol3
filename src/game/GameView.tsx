@@ -7,6 +7,7 @@ import { Hud, type HudHandle } from "./Hud";
 import { ClientsBadge } from "./screens";
 import { startInput } from "./input";
 import { createScene } from "./scene";
+import { createOperatorView } from "./operator";
 import { TrainingView, type TrainingBus } from "./TrainingView";
 import type { Frame, PlayerId } from "./types";
 
@@ -26,13 +27,16 @@ export function GameView() {
   const [help, setHelp] = useState("");
   const [camEl, setCamEl] = useState<HTMLDivElement | null>(null);
   const camRefCb = useCallback((el: HTMLDivElement | null) => { camRef.current = el; setCamEl(el); }, []);
+  const operatorRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const scene = createScene(stageRef.current!);
+    const operator = createOperatorView(operatorRef.current!, PLAYER);
     let last = 0;
     const conn = connect({
       onFrame(f) {
         scene.update(f);
+        if (f.demo && (f.phase === "fight" || f.phase === "round_end")) operator.update(f);
         const now = performance.now();
         if (now - last > 100) { setFrame(f); last = now; } // 表示の更新は1秒に10回まで
       },
@@ -77,6 +81,10 @@ export function GameView() {
         onReset={() => connRef.current?.send({ type: "reset" })} />
       {(!frame || frame.phase === "lobby") && <ClientsBadge frame={frame} />}
       <div ref={camRefCb} className="pointer-events-none fixed bottom-4 right-4 w-60 overflow-hidden rounded-xl empty:hidden border-4 border-black shadow-[5px_5px_0_#111]" />
+      {/* 通しの見本（--demo）の対戦中は、カメラの小窓の代わりに、操作している人の骨格を出す（operator.ts） */}
+      <canvas ref={operatorRef} width={272} height={204}
+        className="pointer-events-none fixed bottom-4 right-4 rounded-xl border-4 border-black shadow-[5px_5px_0_#111]"
+        style={{ width: 272, height: 204, display: frame?.demo && (frame.phase === "fight" || frame.phase === "round_end") ? "block" : "none" }} />
     </div>
   );
 }

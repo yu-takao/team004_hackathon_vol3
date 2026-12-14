@@ -43,6 +43,8 @@ export interface PlayerState {
   reps: Record<Exercise, number>;
   off: string[];
   parts: Record<string, PartPose>;
+  /** 最後に受けた腕の角度と技（人でも CPU でも）。action_age は技を出してからの秒数。画面の骨格の表示に使う */
+  input?: { arm_l?: ArmAngles; arm_r?: ArmAngles; lean?: number; action?: string; action_age?: number };
 }
 export interface Frame {
   type: "frame";
@@ -54,6 +56,8 @@ export interface Frame {
   arena: { radius: number };
   /** 1P・2P の画面がつながっているか */
   clients?: { "1": boolean; "2": boolean };
+  /** 通しの見本（サーバーの --demo）。対戦は CPU が代わりに戦い、カメラの小窓の代わりに骨格を出す */
+  demo?: boolean;
   players: PlayerState[];
 }
 
